@@ -131,6 +131,9 @@ body {
 }
 
 .copy { position: relative; z-index: 5; text-align: center; max-width: 720px; }
+.copy-hero, .scroll-cue { transition: opacity .5s ease, transform .5s ease; }
+.hero-gone .copy-hero { opacity: .12; transform: translateY(-46px); }
+.hero-gone .scroll-cue { opacity: 0; }
 .over { color: var(--muted); font-weight: 700; letter-spacing: .06em; font-size: clamp(.8rem, 2.6vw, 1rem); }
 .kicker {
   color: var(--fuel); font-weight: 800; font-size: clamp(.85rem, 2.8vw, 1.05rem);
@@ -266,8 +269,9 @@ body {
 .stamp b { font-size: .9rem; font-weight: 900; }
 .stamp span { font-size: .72rem; font-weight: 700; color: rgba(51, 38, 26, .6); font-variant-numeric: tabular-nums; }
 .gear { position: absolute; z-index: 1; opacity: .16; fill: none; stroke: var(--fuel); stroke-width: 3; }
-.gear-a { width: clamp(150px, 40vw, 260px); top: 6%; inset-inline-start: -4%; }
-.gear-b { width: clamp(110px, 30vw, 190px); bottom: 4%; inset-inline-end: -2%; }
+.gear-a { width: clamp(150px, 40vw, 260px); top: 6%; inset-inline-start: -4%; animation: spin 26s linear infinite; }
+.gear-b { width: clamp(110px, 30vw, 190px); bottom: 4%; inset-inline-end: -2%; animation: spin 32s linear infinite reverse; }
+@keyframes spin { to { transform: rotate(360deg); } }
 
 /* ---------- fault ---------- */
 .scene-fault { background: radial-gradient(100% 90% at 50% 100%, #1c0f0d 0%, var(--bg) 60%); }
@@ -386,19 +390,21 @@ body {
 
 /* ---------- reduced motion ---------- */
 @media (prefers-reduced-motion: reduce) {
-  .road-line, .rain::before, .rain::after, .scroll-cue i { animation: none !important; }
+  .road-line, .rain::before, .rain::after, .scroll-cue i, .gear-a, .gear-b { animation: none !important; }
   * { transition-duration: .01ms !important; }
 }
 
 /* ---------- touch phones: trim the always-on decoration layers ---------- */
 @media (pointer: coarse) {
   .rain::after { display: none; } /* one rain layer instead of two */
+  .mega { filter: none; } /* gradient-clipped text + drop-shadow = software path on phone GPUs */
 }
 
-/* ---------- lite mode: weak devices keep the story, lose the trimmings ---------- */
-.lite .stars, .lite .rain, .lite .gear { display: none; }
-.lite .road-line, .lite .scroll-cue i { animation: none !important; }
-.lite .mega { filter: none; }
+/* layers that actually move get compositor hints; everything else stays paint-only */
+#heroCar, .receipt-paper, #warnTriangle, #passportDoc, .tag { will-change: transform; }
+
+/* ---------- lite mode: same story, same animations, no invisible-cost extras ---------- */
+.lite .stars { display: none; }
 .lite .receipt-paper, .lite .doc-page, .lite .stamp { box-shadow: 0 10px 26px rgba(0, 0, 0, .45); }
 
 /* ---------- small screens ---------- */

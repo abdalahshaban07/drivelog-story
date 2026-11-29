@@ -6,7 +6,8 @@
   var isCoarse = window.matchMedia('(pointer: coarse)').matches;
   var saveData = !!(navigator.connection && navigator.connection.saveData);
   var weakDevice = (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4;
-  /* lite mode: weak phones, reduced motion or data-saver — same story, cheaper rendering */
+  /* lite mode keeps EVERY visible animation; it only drops invisible-cost
+     trimmings (star canvas, film grain, heavy shadows) */
   var lite = reduced || saveData || (isCoarse && weakDevice);
   if (isCoarse) document.body.classList.add('coarse');
   if (lite) document.body.classList.add('lite');
@@ -96,6 +97,24 @@
   });
   applyLang(lang);
 
+  /* ---------------- fps meter (?fps=1) ---------------- */
+  if (/[?&]fps=1/.test(location.search)) {
+    var fpsEl = document.createElement('div');
+    fpsEl.style.cssText = 'position:fixed;top:6px;inset-inline-start:6px;z-index:99;background:rgba(0,0,0,.78);color:#7fff9e;font:700 12px/1.5 monospace;padding:4px 8px;border-radius:6px;direction:ltr;pointer-events:none';
+    document.body.appendChild(fpsEl);
+    var fN = 0, fT = performance.now();
+    var mode = (lite ? 'lite' : isCoarse ? 'touch' : 'desktop');
+    var meta = (navigator.hardwareConcurrency || '?') + 'c dpr' + (window.devicePixelRatio || 1);
+    (function loop(t) {
+      fN++;
+      if (t - fT >= 1000) {
+        fpsEl.textContent = Math.round(fN * 1000 / (t - fT)) + ' fps · ' + mode + ' · ' + meta;
+        fN = 0; fT = t;
+      }
+      requestAnimationFrame(loop);
+    })(performance.now());
+  }
+
   /* ---------------- stars canvas (hero) ---------------- */
   var canvas = document.getElementById('starsCanvas');
   var starCount = 0;
@@ -142,125 +161,107 @@
         starsVisible = entries[0].isIntersecting;
       }).observe(canvas);
     }
-    window.__drawStars = drawStars;
+    (function starLoop(t) {
+      drawStars(t || 0);
+      requestAnimationFrame(starLoop);
+    })(0);
   }
 
-  /* ---------------- smooth scroll + scroll scenes ---------------- */
   var hasGsap = typeof window.gsap !== 'undefined' && typeof window.ScrollTrigger !== 'undefined';
 
+  /* ---------------- odometer + progress: one tiny passive scroll handler ---------------- */
+  var odoDigits = document.getElementById('odoDigits');
+  var bar = document.getElementById('progressBar');
+  var ODO_MAX = 128450;
+  var odoTarget = 0, odoVal = 0, odoStr = '0', odoLast = 0, odoRaf = 0;
+
+  function odoTick(now) {
+    odoRaf = 0;
+    var diff = odoTarget - odoVal;
+    if (Math.abs(diff) > 0.5) {
+      odoVal += diff * 0.2;
+      if (now - odoLast >= 90 || Math.abs(diff) < 5) {
+        odoLast = now;
+        var s = fmt(Math.round(odoVal));
+        if (s !== odoStr) { odoStr = s; odoDigits.textContent = s; }
+      }
+      odoRaf = requestAnimationFrame(odoTick);
+    } else {
+      var end = fmt(Math.round(odoTarget));
+      if (end !== odoStr) { odoStr = end; odoDigits.textContent = end; }
+    }
+  }
+
+  function onScroll() {
+    var max = document.documentElement.scrollHeight - window.innerHeight;
+    var p = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+    bar.style.transform = 'scaleX(' + p + ')';
+    odoTarget = p * ODO_MAX;
+    if (!odoRaf) odoRaf = requestAnimationFrame(odoTick);
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', onScroll);
+  onScroll();
+
+  /* ---------------- motion ---------------- */
   if (!hasGsap || reduced) {
     /* static fallback: everything visible */
     document.body.classList.add('no-motion');
-    var od = document.getElementById('odoDigits');
-    if (od) od.textContent = fmt(128450);
+    if (odoDigits) odoDigits.textContent = fmt(ODO_MAX);
     return;
   }
 
   gsap.registerPlugin(ScrollTrigger);
   ScrollTrigger.config({ ignoreMobileResize: true });
 
-  /* Lenis smoothing is a desktop luxury: on touch it adds a per-frame virtual
-     scroll layer over native momentum, so mobile keeps native scrolling. */
+  /* Lenis smoothing is a desktop luxury; touch keeps native momentum */
   var lenis = null;
   if (!isCoarse && !lite && typeof window.Lenis !== 'undefined') {
     lenis = new Lenis({ duration: 1.15, smoothWheel: true });
     lenis.on('scroll', ScrollTrigger.update);
-    gsap.ticker.add(function (time) {
-      lenis.raf(time * 1000);
-      if (window.__drawStars) window.__drawStars(performance.now());
-    });
+    gsap.ticker.add(function (time) { lenis.raf(time * 1000); });
     gsap.ticker.lagSmoothing(0);
-  } else {
-    gsap.ticker.add(function () {
-      if (window.__drawStars) window.__drawStars(performance.now());
-    });
   }
 
-  /* progress bar */
-  var bar = document.getElementById('progressBar');
-  ScrollTrigger.create({
-    start: 0, end: 'max',
-    onUpdate: function (self) { bar.style.transform = 'scaleX(' + self.progress + ')'; }
-  });
-
-  /* persistent odometer: 0 → 128,450 km across the whole story */
-  var odoDigits = document.getElementById('odoDigits');
-  var odo = { v: 0 };
-  var odoLast = 0, odoStr = '0';
-  gsap.to(odo, {
-    v: 128450, ease: 'none',
-    scrollTrigger: { start: 0, end: 'max', scrub: isCoarse ? 0.35 : 0.6 },
-    onUpdate: function () {
-      /* textContent writes cost layout+paint every frame; throttle them */
-      var now = performance.now();
-      if (now - odoLast < 90 && odo.v < 128450) return;
-      odoLast = now;
-      var s = fmt(Math.round(odo.v));
-      if (s !== odoStr) { odoStr = s; odoDigits.textContent = s; }
-    }
-  });
-
-  /* touch phones get lighter scrub smoothing and shorter pin holds */
-  var scrubV = isCoarse ? 0.4 : 0.8;
-  var holdPct = isCoarse ? 40 : 55;
-
-  /* Scene model:
-     - enter: as the scene rises into view ('top bottom' → 'top top') its build
-       plays scrubbed, so there is never an empty black gap between scenes.
-     - pin: a short dwell at the top, then the scene scrolls away naturally,
-       overlapping the next scene's entrance (no exit fade = no black beat).
-     The hero has no enter (it is first); the finale dwells at the end. */
-  function scene(id, enter, opts) {
-    opts = opts || {};
-    if (enter) {
-      var inTl = gsap.timeline({
-        scrollTrigger: { trigger: id, start: 'top bottom', end: 'top top', scrub: scrubV }
-      });
-      enter(inTl);
-    }
-    gsap.timeline({
-      scrollTrigger: {
-        trigger: id,
-        start: 'top top',
-        end: '+=' + (opts.hold || holdPct) + '%',
-        pin: true,
-        scrub: scrubV,
-        anticipatePin: 1
-      }
+  /* One-shot scene entrances: no pinning, no scrub-linked builds. Each scene
+     plays its build ONCE (time-based, transform/opacity) when it enters view,
+     and replays in reverse when you scroll back up past it. */
+  function enterScene(id, build, start) {
+    var tl = gsap.timeline({ paused: true, defaults: { ease: 'power2.out' } });
+    build(tl);
+    ScrollTrigger.create({
+      trigger: id,
+      start: start || 'top 80%',
+      toggleActions: 'play none none reverse',
+      animation: tl
     });
   }
 
   function copyIn(id, tl, at) {
     tl.fromTo(id + ' .kicker, ' + id + ' .big, ' + id + ' .sub',
-      { y: 60, opacity: 0 }, { y: 0, opacity: 1, stagger: 0.08, duration: 0.35, ease: 'power2.out' }, at);
+      { y: 60, opacity: 0 }, { y: 0, opacity: 1, stagger: 0.09, duration: 0.55 }, at);
   }
 
-  /* 1 · hero: intro plays on load; the pin only handles the exit */
+  /* 1 · hero: intro plays on load */
   gsap.fromTo('#heroCar', { x: -260, opacity: 0 }, { x: 0, opacity: 1, duration: 1.2, ease: 'power2.out', delay: 0.15 });
   gsap.fromTo('.beam', { opacity: 0, scaleX: 0.2 }, { opacity: 1, scaleX: 1, duration: 0.7, delay: 0.8 });
   gsap.fromTo('.copy-hero > *', { y: 60, opacity: 0 }, { y: 0, opacity: 1, stagger: 0.14, duration: 0.8, ease: 'power2.out', delay: 0.45 });
-  gsap.fromTo('.scroll-cue', { opacity: 0 }, { opacity: 1, duration: 0.5, delay: 1.5 });
+  gsap.fromTo('.scroll-cue', { opacity: 0 }, { opacity: 1, duration: 0.5, delay: 1.5, clearProps: 'opacity' });
   gsap.to('.wheel', { rotation: 720, transformOrigin: 'center', duration: 1.6, ease: 'power2.out', delay: 0.15 });
-
-  scene('#s-hero', null, { hold: isCoarse ? 55 : 80, exit: false });
+  /* single cheap scrub accent: the car drives a touch further as it leaves.
+     The hero copy fades via a one-shot CSS transition instead of a scrub, so
+     the big gradient-clipped title is not repainted on every scroll frame. */
   gsap.to('#heroCar', {
     x: 34, ease: 'none',
-    scrollTrigger: { trigger: '#s-hero', start: 'top top', end: 'bottom top', scrub: scrubV }
+    scrollTrigger: { trigger: '#s-hero', start: 'top top', end: 'bottom top', scrub: true }
   });
-  gsap.to('.copy-hero', {
-    y: -46, opacity: 0.12, ease: 'none',
-    scrollTrigger: { trigger: '#s-hero', start: 'top top', end: 'bottom top', scrub: scrubV }
-  });
-  gsap.to('.scroll-cue', {
-    opacity: 0,
-    scrollTrigger: { trigger: '#s-hero', start: 'top top', end: '+=20%', scrub: scrubV }
-  });
-  gsap.to('.wheel', {
-    rotation: '+=1080', transformOrigin: 'center',
-    scrollTrigger: { trigger: '#s-hero', start: 'top top', end: 'bottom top', scrub: 1 }
+  ScrollTrigger.create({
+    trigger: '#s-hero', start: 'top -=60',
+    onEnter: function () { document.body.classList.add('hero-gone'); },
+    onLeaveBack: function () { document.body.classList.remove('hero-gone'); }
   });
 
-  /* 2 · fuel: receipt prints, gauge fills — while the scene rises */
+  /* 2 · fuel: receipt prints, gauge fills */
   var liters = { v: 0 }, total = { v: 0 };
   var rLiters = document.getElementById('rLiters');
   var rTotal = document.getElementById('rTotal');
@@ -273,49 +274,41 @@
   gaugeNeedle.setAttribute('x2', '30');
   gaugeNeedle.setAttribute('y2', '105');
 
-  scene('#s-fuel', function (tl) {
-    tl.fromTo('.receipt-paper', { scaleY: 0, transformOrigin: 'top center' }, { scaleY: 1, duration: 0.5, ease: 'power1.inOut' }, 0.05)
+  enterScene('#s-fuel', function (tl) {
+    tl.fromTo('.receipt-paper', { scaleY: 0, transformOrigin: 'top center' }, { scaleY: 1, duration: 0.7, ease: 'power1.inOut' }, 0)
       .to(liters, {
-        v: 28.5, duration: 0.4, ease: 'power1.out',
+        v: 28.5, duration: 0.6, ease: 'power1.out',
         onUpdate: function () { rLiters.textContent = fmt(liters.v, 1) + (lang === 'ar' ? ' لتر' : ' L'); }
-      }, 0.3)
+      }, 0.35)
       .to(total, {
-        v: 1361, duration: 0.4, ease: 'power1.out',
+        v: 1361, duration: 0.6, ease: 'power1.out',
         onUpdate: function () { rTotal.textContent = fmt(Math.round(total.v)) + (lang === 'ar' ? ' ج' : ' EGP'); }
-      }, 0.3)
-      .to(gaugeFill, { strokeDashoffset: arcLen * 0.22, duration: 0.45, ease: 'power2.inOut' }, 0.4)
+      }, 0.35)
+      .to(gaugeFill, { strokeDashoffset: arcLen * 0.22, duration: 0.7, ease: 'power2.inOut' }, 0.4)
       .to(needle, {
-        t: 0.78, duration: 0.45, ease: 'power2.inOut',
+        t: 0.78, duration: 0.7, ease: 'power2.inOut',
         onUpdate: function () {
           var a = Math.PI * (1 - needle.t); // pi (E) -> 0 (F)
           gaugeNeedle.setAttribute('x2', (100 - 70 * Math.cos(a)).toFixed(1));
           gaugeNeedle.setAttribute('y2', (105 - 70 * Math.sin(a)).toFixed(1));
         }
       }, 0.4);
-    copyIn('#s-fuel', tl, 0.55);
+    copyIn('#s-fuel', tl, 0.3);
   });
 
-  /* 3 · maintenance: stamps land one by one, gears turn */
-  scene('#s-maint', function (tl) {
+  /* 3 · maintenance: stamps land one by one (gears spin via pure CSS) */
+  enterScene('#s-maint', function (tl) {
     tl.fromTo('#s-maint .stamp',
       { y: -140, opacity: 0, rotation: -14 },
-      { y: 0, opacity: 1, rotation: 0, stagger: 0.12, duration: 0.45, ease: 'back.out(1.6)' }, 0.15);
-    copyIn('#s-maint', tl, 0.6);
-  });
-  gsap.to('.gear-a', {
-    rotation: 220, ease: 'none',
-    scrollTrigger: { trigger: '#s-maint', start: 'top bottom', end: 'bottom top', scrub: 1.2 }
-  });
-  gsap.to('.gear-b', {
-    rotation: -180, ease: 'none',
-    scrollTrigger: { trigger: '#s-maint', start: 'top bottom', end: 'bottom top', scrub: 1.2 }
+      { y: 0, opacity: 1, rotation: 0, stagger: 0.16, duration: 0.5, ease: 'back.out(1.6)' }, 0);
+    copyIn('#s-maint', tl, 0.3);
   });
 
   /* 4 · fault: warning pulses in */
-  scene('#s-fault', function (tl) {
-    tl.fromTo('#warnTriangle', { scale: 0.4, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.4, ease: 'back.out(2)' }, 0.15)
-      .to('#warnTriangle', { scale: 1.12, duration: 0.1, yoyo: true, repeat: 3, ease: 'power1.inOut' }, 0.55);
-    copyIn('#s-fault', tl, 0.55);
+  enterScene('#s-fault', function (tl) {
+    tl.fromTo('#warnTriangle', { scale: 0.4, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.5, ease: 'back.out(2)' }, 0)
+      .to('#warnTriangle', { scale: 1.12, duration: 0.18, yoyo: true, repeat: 3, ease: 'power1.inOut' }, 0.5);
+    copyIn('#s-fault', tl, 0.25);
   });
 
   /* 5 · report: bars grow, numbers count */
@@ -323,29 +316,29 @@
   var cSpend = document.getElementById('cSpend');
   var cKm = document.getElementById('cKm');
   var cEco = document.getElementById('cEco');
-  scene('#s-report', function (tl) {
-    tl.fromTo('#chartBars i', { scaleY: 0 }, { scaleY: 1, stagger: 0.07, duration: 0.4, ease: 'power2.out' }, 0.15)
-      .to(spend, { v: 4820, duration: 0.4, onUpdate: function () { cSpend.textContent = fmt(Math.round(spend.v)); } }, 0.35)
-      .to(km, { v: 1450, duration: 0.4, onUpdate: function () { cKm.textContent = fmt(Math.round(km.v)); } }, 0.4)
-      .to(eco, { v: 12.4, duration: 0.4, onUpdate: function () { cEco.textContent = fmt(eco.v, 1); } }, 0.45);
-    copyIn('#s-report', tl, 0.55);
+  enterScene('#s-report', function (tl) {
+    tl.fromTo('#chartBars i', { scaleY: 0 }, { scaleY: 1, stagger: 0.09, duration: 0.5, ease: 'power2.out' }, 0)
+      .to(spend, { v: 4820, duration: 0.6, onUpdate: function () { cSpend.textContent = fmt(Math.round(spend.v)); } }, 0.3)
+      .to(km, { v: 1450, duration: 0.6, onUpdate: function () { cKm.textContent = fmt(Math.round(km.v)); } }, 0.35)
+      .to(eco, { v: 12.4, duration: 0.6, onUpdate: function () { cEco.textContent = fmt(eco.v, 1); } }, 0.4);
+    copyIn('#s-report', tl, 0.3);
   });
 
   /* 6 · passport: doc flips in, stamp slams */
-  scene('#s-passport', function (tl) {
-    tl.fromTo('#passportDoc', { y: 120, opacity: 0, rotate: -8 }, { y: 0, opacity: 1, rotate: 0, duration: 0.45, ease: 'power2.out' }, 0.1)
-      .fromTo('#passportDoc .doc-front', { rotationY: -70 }, { rotationY: 0, duration: 0.4, ease: 'power2.out' }, 0.35)
-      .fromTo('#passportDoc .d-stamp', { scale: 2.4, opacity: 0 }, { scale: 1, opacity: 0.9, duration: 0.18, ease: 'power3.in' }, 0.72);
-    copyIn('#s-passport', tl, 0.5);
+  enterScene('#s-passport', function (tl) {
+    tl.fromTo('#passportDoc', { y: 120, opacity: 0, rotate: -8 }, { y: 0, opacity: 1, rotate: 0, duration: 0.6 }, 0)
+      .fromTo('#passportDoc .doc-front', { rotationY: -70 }, { rotationY: 0, duration: 0.55 }, 0.25)
+      .fromTo('#passportDoc .d-stamp', { scale: 2.4, opacity: 0 }, { scale: 1, opacity: 0.9, duration: 0.28, ease: 'power3.in' }, 0.7);
+    copyIn('#s-passport', tl, 0.3);
   });
 
   /* 7 · finale: tag swings, CTA rises */
-  scene('#s-final', function (tl) {
-    tl.fromTo('.tag', { rotation: -16, y: -90, opacity: 0 }, { rotation: 0, y: 0, opacity: 1, duration: 0.5, ease: 'elastic.out(1, .6)' }, 0.15)
-      .fromTo('#tagPrice', { scale: 0 }, { scale: 1, duration: 0.3, ease: 'back.out(2.2)' }, 0.5);
-    copyIn('#s-final', tl, 0.5);
-    tl.fromTo('.cta', { y: 50, opacity: 0 }, { y: 0, opacity: 1, duration: 0.35, ease: 'power2.out' }, 0.7)
-      .fromTo('.tiny', { opacity: 0 }, { opacity: 1, duration: 0.25 }, 0.8);
-  }, { exit: false, hold: isCoarse ? 25 : 40 });
+  enterScene('#s-final', function (tl) {
+    tl.fromTo('.tag', { rotation: -16, y: -90, opacity: 0 }, { rotation: 0, y: 0, opacity: 1, duration: 0.7, ease: 'elastic.out(1, .6)' }, 0)
+      .fromTo('#tagPrice', { scale: 0 }, { scale: 1, duration: 0.4, ease: 'back.out(2.2)' }, 0.45);
+    copyIn('#s-final', tl, 0.3);
+    tl.fromTo('.cta', { y: 50, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5 }, 0.7)
+      .fromTo('.tiny', { opacity: 0 }, { opacity: 1, duration: 0.35 }, 0.85);
+  }, 'top 85%');
 
 })();
