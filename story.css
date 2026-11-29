@@ -183,7 +183,7 @@ body {
 .odo.pop { transform: scale(1.07); }
 
 /* ---------- hero ---------- */
-.scene-hero { background: radial-gradient(120% 90% at 50% 110%, #241a10 0%, var(--bg) 55%); }
+.scene-hero { background: transparent; }
 .stars { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; }
 .horizon {
   position: absolute; bottom: 0; inset-inline: 0; height: 34%; z-index: 1;
@@ -237,7 +237,7 @@ body {
 @keyframes cue { 0% { transform: scaleY(.2); transform-origin: top; opacity: 0; } 45% { transform: scaleY(1); opacity: 1; } 100% { transform: scaleY(1) translateY(14px); opacity: 0; } }
 
 /* ---------- fuel scene ---------- */
-.scene-fuel { background: radial-gradient(100% 80% at 50% 0%, #1c1510 0%, var(--bg) 60%); }
+.scene-fuel { background: transparent; }
 .scene-fuel .stage { display: flex; align-items: center; gap: clamp(14px, 6vw, 64px); flex-wrap: wrap; justify-content: center; }
 .receipt { perspective: 800px; }
 .receipt-paper {
@@ -275,7 +275,7 @@ body {
 .gauge text { fill: var(--muted); font-size: 13px; font-weight: 800; font-family: 'Cairo', sans-serif; }
 
 /* ---------- maintenance ---------- */
-.scene-maint { background: radial-gradient(90% 80% at 80% 20%, #1a140e 0%, var(--bg) 60%); }
+.scene-maint { background: transparent; }
 .stamps { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; z-index: 3; }
 .stamp {
   display: flex; flex-direction: column; align-items: center; gap: 2px;
@@ -296,7 +296,7 @@ body {
 @keyframes spin { to { transform: rotate(360deg); } }
 
 /* ---------- fault ---------- */
-.scene-fault { background: radial-gradient(100% 90% at 50% 100%, #1c0f0d 0%, var(--bg) 60%); }
+.scene-fault { background: transparent; }
 .rain { position: absolute; inset: 0; z-index: 1; overflow: hidden; }
 .rain::before, .rain::after {
   content: ''; position: absolute; inset: -100% -20%;
@@ -322,7 +322,7 @@ body {
 .scene-fault .kicker::before { color: rgba(226, 87, 76, .5); }
 
 /* ---------- report ---------- */
-.scene-report { background: radial-gradient(90% 80% at 20% 15%, #181510 0%, var(--bg) 60%); }
+.scene-report { background: transparent; }
 .chart { display: flex; flex-direction: column; gap: 14px; align-items: center; }
 .bars { position: relative; display: flex; align-items: flex-end; gap: clamp(8px, 2.6vw, 18px); height: clamp(96px, 19vh, 180px); }
 .bars-axis {
@@ -347,7 +347,7 @@ body {
 .cnum span { font-size: .75rem; color: var(--muted); font-weight: 700; }
 
 /* ---------- passport ---------- */
-.scene-passport { background: radial-gradient(100% 85% at 50% 0%, #191309 0%, var(--bg) 62%); }
+.scene-passport { background: transparent; }
 .doc { position: relative; perspective: 900px; width: clamp(190px, 52vw, 250px); aspect-ratio: 3/4; }
 .doc-page {
   position: absolute; inset: 0; border-radius: 10px;
@@ -378,7 +378,7 @@ body {
 }
 
 /* ---------- finale ---------- */
-.scene-final { background: linear-gradient(to bottom, #2b1d0d 0%, var(--bg) 52%); }
+.scene-final { background: transparent; }
 .final-glow {
   position: absolute; inset: 0; z-index: 1; pointer-events: none;
   background: radial-gradient(46% 34% at 50% 62%, rgba(240, 168, 50, .16), transparent 70%);
@@ -460,41 +460,8 @@ body {
 .loader-num span { color: var(--muted); font-size: 1.2rem; }
 .loader-line { color: var(--muted); font-weight: 700; font-size: .9rem; margin-top: 4px; min-height: 1.4em; }
 body.loading { overflow: hidden; }
-body.loading .topbar, body.loading .odo, body.loading .rail, body.loading .progress { opacity: 0; }
-.topbar, .odo, .rail, .progress { transition: opacity .4s ease .1s; }
-
-/* ---------- scene rail: numbered progress, vertical on the edge ---------- */
-.rail {
-  position: fixed; top: 50%; inset-inline-end: 12px; translate: 0 -50%; z-index: 45;
-  display: flex; flex-direction: column; align-items: center; gap: 7px;
-  color: var(--muted); font-weight: 800; pointer-events: none;
-}
-.rail-num { color: var(--fuel-hi); font-size: .95rem; font-variant-numeric: tabular-nums; }
-.rail-name { display: none; font-size: .62rem; letter-spacing: .04em; opacity: .8; text-align: center; max-width: 64px; }
-@media (min-width: 768px) { .rail-name { display: block; } }
-.rail-dots { display: flex; flex-direction: column; gap: 5px; }
-.rail-dots i { width: 5px; height: 5px; border-radius: 50%; background: rgba(245, 234, 217, .22); transition: transform .3s var(--ease-out), background .3s; }
-.rail-dots i.on { background: var(--fuel); transform: scale(1.55); }
-@media (max-width: 430px) { .rail-name { display: none; } }
-
-/* ---------- ghost scene numerals: huge cinema backdrop, drifts slow ---------- */
-.ghost {
-  position: absolute; top: 4%; inset-inline-end: -3%; z-index: 1;
-  font-size: clamp(11rem, 46vw, 24rem); font-weight: 900; line-height: 1;
-  color: rgba(240, 168, 50, .07); pointer-events: none; user-select: none;
-  font-variant-numeric: tabular-nums; will-change: transform;
-}
-.scene-fault .ghost { color: rgba(226, 87, 76, .06); }
-.lite .ghost { will-change: auto; }
-
-/* ---------- curtains: color-wipe scene reveals, transform-only ---------- */
-.curtain { position: absolute; inset: 0; z-index: 8; pointer-events: none; }
-.scene-fuel .curtain { background: #1a1207; }
-.scene-maint .curtain { background: #12100c; }
-.scene-fault .curtain { background: #1c0d0b; }
-.scene-report .curtain { background: #14110a; }
-.scene-passport .curtain { background: #151009; }
-.scene-final .curtain { background: #0c0a08; }
+body.loading .topbar, body.loading .odo, body.loading .journey, body.loading .progress { opacity: 0; }
+.topbar, .odo, .journey, .progress { transition: opacity .4s ease .1s; }
 
 /* ---------- hero: pedestal + orbiting parts at three depths ---------- */
 .pedestal {
@@ -526,10 +493,6 @@ body.loading .topbar, body.loading .odo, body.loading .rail, body.loading .progr
 @keyframes driftB { 0%, 100% { transform: translate(0, 0) rotate(0); } 50% { transform: translate(9px, -16px) rotate(6deg); } }
 @keyframes driftC { 0%, 100% { transform: translate(0, 0) rotate(0); } 50% { transform: translate(-12px, -22px) rotate(-8deg); } }
 
-/* ---------- wave edge into the finale ---------- */
-.wave { position: absolute; top: 0; inset-inline: 0; width: 100%; height: clamp(38px, 8vw, 84px); transform: translateY(-99%); z-index: 2; display: block; }
-.wave path { fill: #2b1d0d; }
-
 /* ---------- mini record cards: collage depth in the report scene ---------- */
 .mini-card {
   position: absolute; z-index: 2; background: var(--paper, #f7ead7); color: #2a1c10;
@@ -544,4 +507,26 @@ body.loading .topbar, body.loading .odo, body.loading .rail, body.loading .progr
 @media (max-width: 430px) {
   .mc1 { top: 4%; inset-inline-start: 2%; padding: 8px 10px; }
   .mc2 { top: 26%; inset-inline-end: 2%; padding: 8px 10px; }
+}
+
+/* ---------- journey: the car travels one thin road down the whole story ---------- */
+.journey { position: fixed; top: 0; bottom: 0; left: 14px; width: 20px; z-index: 44; pointer-events: none; }
+.j-track { position: absolute; top: 11vh; bottom: 11vh; left: 9px; width: 2px; border-radius: 2px; background: rgba(245, 234, 217, .13); }
+.j-fill { position: absolute; top: 11vh; bottom: 11vh; left: 9px; width: 2px; border-radius: 2px; background: var(--fuel); transform: scaleY(0); transform-origin: top; box-shadow: 0 0 8px rgba(240, 168, 50, .55); }
+.j-car { position: absolute; left: 0; top: 11vh; width: 20px; color: var(--fuel-hi); filter: drop-shadow(0 0 6px rgba(240, 168, 50, .6)); will-change: transform; }
+@media (max-width: 430px) { .journey { left: 8px; width: 16px; } .j-track, .j-fill { left: 7px; } .j-car { width: 16px; } }
+
+/* ---------- one continuous canvas: the whole journey is one slow gradient,
+   warm at the start, red through the fault, deep amber at the finale.
+   Static, painted once, zero per-frame cost; scenes sit transparent on it. ---------- */
+#story {
+  position: relative; z-index: 1;
+  background: linear-gradient(to bottom,
+    #241a10 0%, #171310 8%,
+    var(--bg) 14%,
+    #1c1510 20%, var(--bg) 27%,
+    #1a140e 33%, var(--bg) 41%,
+    #201210 46%, #1c0d0b 50%, #161010 54%, var(--bg) 59%,
+    #14110a 66%, var(--bg) 72%,
+    #171209 80%, #2b1d0d 100%);
 }

@@ -38,17 +38,17 @@
   <span class="odo-unit" data-i18n="odo.unit">كم</span>
 </div>
 
-<nav class="rail" id="rail" aria-hidden="true">
-  <span class="rail-num" id="railNum">٠١</span>
-  <span class="rail-name" id="railName">البداية</span>
-  <span class="rail-dots" id="railDots"><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
-</nav>
+
+<div class="journey" aria-hidden="true">
+  <span class="j-track"></span>
+  <span class="j-fill" id="jFill"></span>
+  <svg class="j-car" id="jCar" viewBox="0 0 20 34" fill="none"><rect x="3" y="2" width="14" height="30" rx="6" fill="currentColor"/><rect x="6.5" y="7" width="7" height="6" rx="2" fill="#0e0c0a" opacity=".5"/><rect x="6.5" y="22" width="7" height="4" rx="1.6" fill="#0e0c0a" opacity=".35"/><rect x="1.2" y="6" width="2" height="6" rx="1" fill="currentColor" opacity=".75"/><rect x="16.8" y="6" width="2" height="6" rx="1" fill="currentColor" opacity=".75"/><rect x="1.2" y="22" width="2" height="6" rx="1" fill="currentColor" opacity=".75"/><rect x="16.8" y="22" width="2" height="6" rx="1" fill="currentColor" opacity=".75"/></svg>
+</div>
 
 <main id="story">
 
   <!-- 1 · HERO -->
   <section class="scene scene-hero" id="s-hero">
-    <div class="ghost" aria-hidden="true">٠١</div>
     <canvas class="stars" id="starsCanvas" aria-hidden="true"></canvas>
     <div class="horizon" aria-hidden="true"></div>
     <div class="road" aria-hidden="true">
@@ -102,8 +102,6 @@
 
   <!-- 2 · FUELING -->
   <section class="scene scene-fuel" id="s-fuel">
-    <div class="curtain" aria-hidden="true"></div>
-    <div class="ghost" aria-hidden="true">٠٢</div>
     <div class="stage">
       <div class="receipt" aria-hidden="true">
         <div class="receipt-paper" id="receiptPaper">
@@ -136,8 +134,6 @@
 
   <!-- 3 · MAINTENANCE -->
   <section class="scene scene-maint" id="s-maint">
-    <div class="curtain" aria-hidden="true"></div>
-    <div class="ghost" aria-hidden="true">٠٣</div>
     <div class="stage">
       <div class="stamps" aria-hidden="true">
         <div class="stamp"><i><svg viewBox="0 0 24 24"><path d="M12 3c3.2 4.6 6 7.6 6 11a6 6 0 1 1-12 0c0-3.4 2.8-6.4 6-11z"/></svg></i><b data-i18n="maint.s1">زيت موتور</b><span>50,000 كم</span></div>
@@ -157,8 +153,6 @@
 
   <!-- 4 · BREAKDOWNS -->
   <section class="scene scene-fault" id="s-fault">
-    <div class="curtain" aria-hidden="true"></div>
-    <div class="ghost" aria-hidden="true">٠٤</div>
     <div class="rain" aria-hidden="true"></div>
     <div class="fault-flash" aria-hidden="true"></div>
     <div class="stage">
@@ -180,8 +174,6 @@
 
   <!-- 5 · MONTHLY REPORT -->
   <section class="scene scene-report" id="s-report">
-    <div class="curtain" aria-hidden="true"></div>
-    <div class="ghost" aria-hidden="true">٠٥</div>
     <div class="stage">
       <div class="mini-card mc1" aria-hidden="true"><b>47.75 ج</b><span>سعر اللتر</span></div>
       <div class="mini-card mc2" aria-hidden="true"><b>52,300</b><span>كم على العداد</span></div>
@@ -206,8 +198,6 @@
 
   <!-- 6 · CAR PASSPORT -->
   <section class="scene scene-passport" id="s-passport">
-    <div class="curtain" aria-hidden="true"></div>
-    <div class="ghost" aria-hidden="true">٠٦</div>
     <div class="stage">
       <div class="doc" id="passportDoc" aria-hidden="true">
         <div class="doc-page doc-back"></div>
@@ -231,9 +221,6 @@
 
   <!-- 7 · RESALE / CTA -->
   <section class="scene scene-final" id="s-final">
-    <svg class="wave" viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true"><path d="M0 24 L0 14 Q25 2 50 12 T100 8 L100 24 Z"/></svg>
-    <div class="curtain" aria-hidden="true"></div>
-    <div class="ghost" aria-hidden="true">٠٧</div>
     <div class="final-glow" aria-hidden="true"></div>
     <div class="stage">
       <div class="tag" aria-hidden="true">

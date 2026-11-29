@@ -38,9 +38,7 @@
       'final.kicker': 'يوم البيع', 'final.title': 'عربية ليها حكاية… تتباع بحقّها',
       'final.sub': 'سجل كامل للصيانة والمصاريف يعني ثقة أعلى — وسعر أحسن.',
       'final.cta': 'ابدأ حكاية عربيتك',
-      'final.note': 'مجاني · بيشتغل على أي موبايل · بياناتك على جهازك',
-      'rail.1': 'البداية', 'rail.2': 'التموين', 'rail.3': 'الصيانة', 'rail.4': 'الأعطال',
-      'rail.5': 'التقرير', 'rail.6': 'الجواز', 'rail.7': 'البيع'
+      'final.note': 'مجاني · بيشتغل على أي موبايل · بياناتك على جهازك'
     },
     en: {
       'odo.label': 'TRIP ODO', 'odo.unit': 'km',
@@ -66,9 +64,7 @@
       'final.kicker': 'Resale day', 'final.title': 'A car with a story sells for its worth',
       'final.sub': 'A full maintenance and expense record means more trust, and a better price.',
       'final.cta': 'Start your car\u2019s story',
-      'final.note': 'Free · Works on any phone · Your data stays on your device',
-      'rail.1': 'Start', 'rail.2': 'Fueling', 'rail.3': 'Service', 'rail.4': 'Breakdowns',
-      'rail.5': 'Report', 'rail.6': 'Passport', 'rail.7': 'Resale'
+      'final.note': 'Free · Works on any phone · Your data stays on your device'
     }
   };
 
@@ -89,7 +85,6 @@
     document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
     document.title = lang === 'ar' ? 'حكاية عربية — DriveLog' : 'A Car\u2019s Story — DriveLog';
     toggle.textContent = lang === 'ar' ? 'English' : 'العربية';
-    if (window.__updateRail) window.__updateRail();
     var nodes = document.querySelectorAll('[data-i18n]');
     for (var i = 0; i < nodes.length; i++) {
       var key = nodes[i].getAttribute('data-i18n');
@@ -144,39 +139,6 @@
     })(t0);
   })();
 
-  /* ---------------- scene rail: numbered dot progress ---------------- */
-  var RAIL_SCENES = ['s-hero', 's-fuel', 's-maint', 's-fault', 's-report', 's-passport', 's-final'];
-  var railNum = document.getElementById('railNum');
-  var railName = document.getElementById('railName');
-  var railDots = document.getElementById('railDots');
-  var railDotEls = railDots ? railDots.children : [];
-  var railIdx = 0;
-  var AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
-  function pad2(n) { return (n < 10 ? '0' : '') + n; }
-  function toArDigits(s) { return s.replace(/\d/g, function (d) { return AR_DIGITS[+d]; }); }
-  window.__updateRail = function () {
-    if (!railNum) return;
-    var n = pad2(railIdx + 1);
-    railNum.textContent = lang === 'ar' ? toArDigits(n) : n;
-    var label = (I18N[lang]['rail.' + (railIdx + 1)]) || '';
-    railName.textContent = label;
-    for (var i = 0; i < railDotEls.length; i++) railDotEls[i].className = i === railIdx ? 'on' : '';
-  };
-  if ('IntersectionObserver' in window) {
-    var railIO = new IntersectionObserver(function (entries) {
-      entries.forEach(function (en) {
-        if (en.isIntersecting) {
-          var i = RAIL_SCENES.indexOf(en.target.id);
-          if (i >= 0 && i !== railIdx) { railIdx = i; window.__updateRail(); }
-        }
-      });
-    }, { threshold: 0.45 });
-    RAIL_SCENES.forEach(function (id) {
-      var s = document.getElementById(id);
-      if (s) railIO.observe(s);
-    });
-  }
-  window.__updateRail();
 
   /* ---------------- fps meter (?fps=1) ---------------- */
   if (/[?&]fps=1/.test(location.search)) {
@@ -256,9 +218,20 @@
   var ODO_MAX = 128450;
   var odoTarget = 0, odoVal = 0, odoStr = '0', odoLast = 0, odoRaf = 0;
   var odoMark = 0, odoPill = document.getElementById('odometer');
+  var jFill = document.getElementById('jFill');
+  var jCar = document.getElementById('jCar');
+  var jTarget = 0, jVal = 0;
 
   function odoTick(now) {
     odoRaf = 0;
+    if (jCar) { /* the little car cruises down its road, lerped like the odometer */
+      var jd = jTarget - jVal;
+      if (Math.abs(jd) > 0.001) {
+        jVal += jd * 0.16;
+        var track = window.innerHeight * 0.78 - 30;
+        jCar.style.transform = 'translateY(' + (jVal * track).toFixed(1) + 'px)';
+      }
+    }
     var diff = odoTarget - odoVal;
     if (Math.abs(diff) > 0.5) {
       odoVal += diff * 0.2;
@@ -278,12 +251,15 @@
       var end = fmt(Math.round(odoTarget));
       if (end !== odoStr) { odoStr = end; odoDigits.textContent = end; }
     }
+    if (jCar && Math.abs(jTarget - jVal) > 0.001 && !odoRaf) odoRaf = requestAnimationFrame(odoTick);
   }
 
   function onScroll() {
     var max = document.documentElement.scrollHeight - window.innerHeight;
     var p = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
     bar.style.transform = 'scaleX(' + p + ')';
+    if (jFill) jFill.style.transform = 'scaleY(' + p + ')';
+    jTarget = p;
     odoTarget = p * ODO_MAX;
     if (!odoRaf) odoRaf = requestAnimationFrame(odoTick);
   }
@@ -317,22 +293,9 @@
   function enterScene(id, build, start) {
     var tl = gsap.timeline({ paused: true, defaults: { ease: 'power2.out' } });
     build(tl);
-    /* the curtain wipes up first; the build follows a beat behind it */
-    var curtain = document.querySelector(id + ' .curtain');
-    if (curtain) {
-      tl.delay(0.24);
-      ScrollTrigger.create({
-        trigger: id,
-        start: start || 'top 80%',
-        once: true,
-        onEnter: function () {
-          gsap.to(curtain, { yPercent: -101, duration: 0.85, ease: 'power3.inOut' });
-        }
-      });
-    }
     ScrollTrigger.create({
       trigger: id,
-      start: start || 'top 80%',
+      start: start || 'top 92%',
       toggleActions: 'play none none reverse',
       animation: tl
     });
@@ -351,13 +314,6 @@
       gsap.fromTo(sel + ' .stage', { y: 34 }, {
         y: -34, ease: 'none',
         scrollTrigger: { trigger: sel, start: 'top bottom', end: 'bottom top', scrub: true }
-      });
-    });
-    /* ghost numerals drift slower than the stage: cinema backdrop */
-    gsap.utils.toArray('.ghost').forEach(function (g) {
-      gsap.fromTo(g, { y: 70 }, {
-        y: -70, ease: 'none',
-        scrollTrigger: { trigger: g.closest('section'), start: 'top bottom', end: 'bottom top', scrub: true }
       });
     });
     /* hero orbit layers at three depths (icons drift on their own CSS loops) */
