@@ -248,7 +248,7 @@
      before the closing note reaches its strip, so the two never overlap. */
   var sFinalEl = document.getElementById('s-final');
   var noteEl = sFinalEl ? sFinalEl.querySelector('.tiny') : null;
-  var odoRunEnd = 1, noteAbsTop = 0, noteH = 0, odoFoot = 90, pillGone = false;
+  var odoRunEnd = 1, noteAbsTop = 0, noteH = 0, pillGone = false;
 
   function odoTick(now) {
     odoRaf = 0;
@@ -283,6 +283,9 @@
   }
 
   function onScroll() {
+    /* read the pill's live rect FIRST, while layout is still clean — its height
+       grows when the count widens, so a cached value under-measures the strip */
+    var odoStripTop = odoPill ? odoPill.getBoundingClientRect().top : window.innerHeight - 90;
     var max = document.documentElement.scrollHeight - window.innerHeight;
     var p = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
     bar.style.transform = 'scaleX(' + p + ')';
@@ -291,7 +294,7 @@
     odoTarget = ODO_MAX * Math.min(1, window.scrollY / odoRunEnd);
     if (odoPill && noteEl) {
       var noteTop = noteAbsTop - window.scrollY;
-      var hide = (noteTop + noteH > window.innerHeight - odoFoot) && (noteTop < window.innerHeight);
+      var hide = (noteTop + noteH > odoStripTop - 8) && (noteTop < window.innerHeight);
       if (hide !== pillGone) { pillGone = hide; odoPill.classList.toggle('gone', hide); }
     }
     if (!odoRaf) odoRaf = requestAnimationFrame(odoTick);
@@ -299,7 +302,6 @@
   function measureJourney() {
     if (sFinalEl) odoRunEnd = Math.max(1, sFinalEl.offsetTop - window.innerHeight * 0.55);
     if (noteEl) { var nr = noteEl.getBoundingClientRect(); noteAbsTop = nr.top + window.scrollY; noteH = nr.height; }
-    if (odoPill) { odoFoot = (window.innerHeight - odoPill.getBoundingClientRect().top) + 10; }
     onScroll();
   }
   window.addEventListener('scroll', onScroll, { passive: true });
