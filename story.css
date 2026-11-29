@@ -44,12 +44,16 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-body::after { /* film grain */
-  content: '';
-  position: fixed; inset: -50%;
-  pointer-events: none; z-index: 60;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.05'/%3E%3C/svg%3E");
-  opacity: .5;
+/* film grain: a fixed 3x-viewport noise layer is one of the most expensive
+   things on a phone GPU, so it only exists on precise-pointer devices */
+@media (hover: hover) and (pointer: fine) {
+  body::after {
+    content: '';
+    position: fixed; inset: -50%;
+    pointer-events: none; z-index: 60;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.05'/%3E%3C/svg%3E");
+    opacity: .5;
+  }
 }
 
 ::selection { background: var(--fuel); color: #1a1206; }
@@ -80,7 +84,6 @@ body::after { /* film grain */
   color: var(--text); background: rgba(245, 234, 217, .07);
   border: 1px solid rgba(245, 234, 217, .18);
   padding: 8px 16px; border-radius: 99px; cursor: pointer;
-  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
   transition: background .25s, border-color .25s;
 }
 #langToggle:hover { background: rgba(240, 168, 50, .14); border-color: var(--fuel); }
@@ -90,19 +93,30 @@ body::after { /* film grain */
   position: fixed; bottom: calc(16px + env(safe-area-inset-bottom)); inset-inline-start: 50%;
   translate: 50% 0; z-index: 45;
   display: flex; align-items: baseline; gap: 8px;
-  background: rgba(14, 12, 10, .72);
+  background: rgba(14, 12, 10, .9);
   border: 1px solid rgba(240, 168, 50, .28);
   border-radius: 14px;
   padding: 9px 16px;
-  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
   box-shadow: 0 8px 32px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(247, 196, 90, .15);
+}
+/* backdrop blur on a fixed element re-blurs the whole page under it on every
+   scroll frame — desktop GPUs shrug it off, phones do not */
+@media (hover: hover) and (pointer: fine) {
+  .odo {
+    background: rgba(14, 12, 10, .72);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  }
+  #langToggle { backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
 }
 [dir="ltr"] .odo { translate: -50% 0; inset-inline-start: 50%; }
 .odo-label { font-size: .68rem; color: var(--muted); font-weight: 600; }
 .odo-digits {
   font-weight: 800; font-size: 1.15rem; color: var(--fuel-hi);
   font-variant-numeric: tabular-nums; letter-spacing: .06em;
-  text-shadow: 0 0 18px rgba(240, 168, 50, .4);
+}
+@media (hover: hover) and (pointer: fine) {
+  .odo-digits { text-shadow: 0 0 18px rgba(240, 168, 50, .4); }
+  .cnum b { text-shadow: 0 0 22px rgba(240, 168, 50, .35); }
 }
 .odo-unit { font-size: .68rem; color: var(--fuel); font-weight: 700; }
 
@@ -227,7 +241,10 @@ body::after { /* film grain */
 .gauge { width: clamp(140px, 36vw, 210px); }
 .gauge svg { width: 100%; overflow: visible; }
 .gauge-arc { fill: none; stroke: rgba(245, 234, 217, .14); stroke-width: 10; stroke-linecap: round; }
-.gauge-fill { fill: none; stroke: var(--fuel); stroke-width: 10; stroke-linecap: round; filter: drop-shadow(0 0 10px rgba(240, 168, 50, .5)); }
+/* the fill animates stroke-dashoffset while pinned; a drop-shadow on it would
+   force a full filter re-render every scrub frame. Static blurred glow instead. */
+.gauge-glow { fill: none; stroke: rgba(240, 168, 50, .4); stroke-width: 10; stroke-linecap: round; filter: blur(7px); }
+.gauge-fill { fill: none; stroke: var(--fuel); stroke-width: 10; stroke-linecap: round; }
 .gauge-needle { stroke: var(--text); stroke-width: 4; stroke-linecap: round; transform-origin: 100px 105px; }
 .gauge-pin { fill: var(--fuel); }
 .gauge text { fill: var(--muted); font-size: 13px; font-weight: 800; font-family: 'Cairo', sans-serif; }
@@ -262,7 +279,11 @@ body::after { /* film grain */
 }
 .rain::after { animation-duration: 2.1s; opacity: .5; }
 @keyframes rainfall { to { transform: translateY(50%); } }
-.warn { width: clamp(120px, 34vw, 190px); filter: drop-shadow(0 0 34px rgba(226, 87, 76, .35)); }
+.warn { position: relative; width: clamp(120px, 34vw, 190px); }
+.warn-glow {
+  position: absolute; inset: -22%; z-index: -1; pointer-events: none;
+  background: radial-gradient(50% 50% at 50% 50%, rgba(226, 87, 76, .3), transparent 70%);
+}
 .warn svg { width: 100%; overflow: visible; }
 .warn-tri { fill: rgba(226, 87, 76, .12); stroke: var(--danger); stroke-width: 5; stroke-linejoin: round; }
 .warn-mark { fill: var(--danger); }
@@ -285,7 +306,6 @@ body::after { /* film grain */
 .cnum b {
   font-size: clamp(1.35rem, 5.4vw, 2.4rem); font-weight: 900; color: var(--fuel-hi);
   font-variant-numeric: tabular-nums;
-  text-shadow: 0 0 22px rgba(240, 168, 50, .35);
 }
 .cnum span { font-size: .75rem; color: var(--muted); font-weight: 700; }
 
@@ -369,6 +389,17 @@ body::after { /* film grain */
   .road-line, .rain::before, .rain::after, .scroll-cue i { animation: none !important; }
   * { transition-duration: .01ms !important; }
 }
+
+/* ---------- touch phones: trim the always-on decoration layers ---------- */
+@media (pointer: coarse) {
+  .rain::after { display: none; } /* one rain layer instead of two */
+}
+
+/* ---------- lite mode: weak devices keep the story, lose the trimmings ---------- */
+.lite .stars, .lite .rain, .lite .gear { display: none; }
+.lite .road-line, .lite .scroll-cue i { animation: none !important; }
+.lite .mega { filter: none; }
+.lite .receipt-paper, .lite .doc-page, .lite .stamp { box-shadow: 0 10px 26px rgba(0, 0, 0, .45); }
 
 /* ---------- small screens ---------- */
 @media (max-width: 420px) {

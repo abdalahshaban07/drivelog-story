@@ -3,6 +3,13 @@
   'use strict';
 
   var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var isCoarse = window.matchMedia('(pointer: coarse)').matches;
+  var saveData = !!(navigator.connection && navigator.connection.saveData);
+  var weakDevice = (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4;
+  /* lite mode: weak phones, reduced motion or data-saver — same story, cheaper rendering */
+  var lite = reduced || saveData || (isCoarse && weakDevice);
+  if (isCoarse) document.body.classList.add('coarse');
+  if (lite) document.body.classList.add('lite');
 
   /* ---------------- i18n ---------------- */
   var I18N = {
@@ -92,7 +99,7 @@
   /* ---------------- stars canvas (hero) ---------------- */
   var canvas = document.getElementById('starsCanvas');
   var starCount = 0;
-  if (canvas && !reduced) {
+  if (canvas && !reduced && !lite) {
     var ctx = canvas.getContext('2d');
     var stars = [];
     function sizeStars() {
@@ -101,7 +108,7 @@
       canvas.width = r.width * dpr;
       canvas.height = r.height * dpr;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      starCount = Math.min(70, Math.floor(r.width / 6));
+      starCount = Math.min(isCoarse ? 36 : 70, Math.floor(r.width / (isCoarse ? 10 : 6)));
       stars = [];
       for (var i = 0; i < starCount; i++) {
         stars.push({
@@ -150,9 +157,12 @@
   }
 
   gsap.registerPlugin(ScrollTrigger);
+  ScrollTrigger.config({ ignoreMobileResize: true });
 
+  /* Lenis smoothing is a desktop luxury: on touch it adds a per-frame virtual
+     scroll layer over native momentum, so mobile keeps native scrolling. */
   var lenis = null;
-  if (typeof window.Lenis !== 'undefined') {
+  if (!isCoarse && !lite && typeof window.Lenis !== 'undefined') {
     lenis = new Lenis({ duration: 1.15, smoothWheel: true });
     lenis.on('scroll', ScrollTrigger.update);
     gsap.ticker.add(function (time) {
@@ -176,29 +186,53 @@
   /* persistent odometer: 0 → 128,450 km across the whole story */
   var odoDigits = document.getElementById('odoDigits');
   var odo = { v: 0 };
+  var odoLast = 0, odoStr = '0';
   gsap.to(odo, {
     v: 128450, ease: 'none',
-    scrollTrigger: { start: 0, end: 'max', scrub: 0.6 },
-    onUpdate: function () { odoDigits.textContent = fmt(Math.round(odo.v)); }
+    scrollTrigger: { start: 0, end: 'max', scrub: isCoarse ? 0.35 : 0.6 },
+    onUpdate: function () {
+      /* textContent writes cost layout+paint every frame; throttle them */
+      var now = performance.now();
+      if (now - odoLast < 90 && odo.v < 128450) return;
+      odoLast = now;
+      var s = fmt(Math.round(odo.v));
+      if (s !== odoStr) { odoStr = s; odoDigits.textContent = s; }
+    }
   });
 
-  /* scene helper: pin + scrub timeline + automatic exit fade (unless last) */
-  function sceneTl(id, build, distance, opts) {
-    var tl = gsap.timeline({
+  /* touch phones get lighter scrub smoothing and shorter pin holds */
+  var scrubV = isCoarse ? 0.4 : 0.8;
+  var holdPct = isCoarse ? 40 : 55;
+
+  /* Scene model:
+     - enter: as the scene rises into view ('top bottom' → 'top top') its build
+       plays scrubbed, so there is never an empty black gap between scenes.
+     - pin: a short dwell at the top, then the scene scrolls away naturally,
+       overlapping the next scene's entrance (no exit fade = no black beat).
+     The hero has no enter (it is first); the finale dwells at the end. */
+  function scene(id, enter, opts) {
+    opts = opts || {};
+    if (enter) {
+      var inTl = gsap.timeline({
+        scrollTrigger: { trigger: id, start: 'top bottom', end: 'top top', scrub: scrubV }
+      });
+      enter(inTl);
+    }
+    gsap.timeline({
       scrollTrigger: {
         trigger: id,
         start: 'top top',
-        end: '+=' + (distance || 100) + '%',
+        end: '+=' + (opts.hold || holdPct) + '%',
         pin: true,
-        scrub: 0.8,
+        scrub: scrubV,
         anticipatePin: 1
       }
     });
-    build(tl);
-    if (!opts || opts.exit !== false) {
-      tl.to(id + ' .stage, ' + id + ' .copy', { opacity: 0, y: -60, duration: 0.3, ease: 'power1.in' }, '>-0.05');
-    }
-    return tl;
+  }
+
+  function copyIn(id, tl, at) {
+    tl.fromTo(id + ' .kicker, ' + id + ' .big, ' + id + ' .sub',
+      { y: 60, opacity: 0 }, { y: 0, opacity: 1, stagger: 0.08, duration: 0.35, ease: 'power2.out' }, at);
   }
 
   /* 1 · hero: intro plays on load; the pin only handles the exit */
@@ -208,18 +242,25 @@
   gsap.fromTo('.scroll-cue', { opacity: 0 }, { opacity: 1, duration: 0.5, delay: 1.5 });
   gsap.to('.wheel', { rotation: 720, transformOrigin: 'center', duration: 1.6, ease: 'power2.out', delay: 0.15 });
 
-  sceneTl('#s-hero', function (tl) {
-    tl.to('#heroCar', { x: 34, duration: 0.5, ease: 'none' }, 0.55)
-      .to('.copy-hero', { y: -46, opacity: 0.12, duration: 0.45 }, 0.55)
-      .to('.scroll-cue', { opacity: 0, duration: 0.2 }, 0.6)
-      .to({}, { duration: 0.3 });
-    gsap.to('.wheel', {
-      rotation: '+=1080', transformOrigin: 'center',
-      scrollTrigger: { trigger: '#s-hero', start: 'top top', end: '+=110%', scrub: 1 }
-    });
-  }, 110, { exit: false });
+  scene('#s-hero', null, { hold: isCoarse ? 55 : 80, exit: false });
+  gsap.to('#heroCar', {
+    x: 34, ease: 'none',
+    scrollTrigger: { trigger: '#s-hero', start: 'top top', end: 'bottom top', scrub: scrubV }
+  });
+  gsap.to('.copy-hero', {
+    y: -46, opacity: 0.12, ease: 'none',
+    scrollTrigger: { trigger: '#s-hero', start: 'top top', end: 'bottom top', scrub: scrubV }
+  });
+  gsap.to('.scroll-cue', {
+    opacity: 0,
+    scrollTrigger: { trigger: '#s-hero', start: 'top top', end: '+=20%', scrub: scrubV }
+  });
+  gsap.to('.wheel', {
+    rotation: '+=1080', transformOrigin: 'center',
+    scrollTrigger: { trigger: '#s-hero', start: 'top top', end: 'bottom top', scrub: 1 }
+  });
 
-  /* 2 · fuel: receipt prints, gauge fills */
+  /* 2 · fuel: receipt prints, gauge fills — while the scene rises */
   var liters = { v: 0 }, total = { v: 0 };
   var rLiters = document.getElementById('rLiters');
   var rTotal = document.getElementById('rTotal');
@@ -232,89 +273,79 @@
   gaugeNeedle.setAttribute('x2', '30');
   gaugeNeedle.setAttribute('y2', '105');
 
-  sceneTl('#s-fuel', function (tl) {
-    tl.fromTo('.receipt-paper', { scaleY: 0, transformOrigin: 'top center' }, { scaleY: 1, duration: 0.9, ease: 'power1.inOut' }, 0)
+  scene('#s-fuel', function (tl) {
+    tl.fromTo('.receipt-paper', { scaleY: 0, transformOrigin: 'top center' }, { scaleY: 1, duration: 0.5, ease: 'power1.inOut' }, 0.05)
       .to(liters, {
-        v: 28.5, duration: 0.7, ease: 'power1.out',
+        v: 28.5, duration: 0.4, ease: 'power1.out',
         onUpdate: function () { rLiters.textContent = fmt(liters.v, 1) + (lang === 'ar' ? ' لتر' : ' L'); }
       }, 0.3)
       .to(total, {
-        v: 1361, duration: 0.7, ease: 'power1.out',
+        v: 1361, duration: 0.4, ease: 'power1.out',
         onUpdate: function () { rTotal.textContent = fmt(Math.round(total.v)) + (lang === 'ar' ? ' ج' : ' EGP'); }
       }, 0.3)
-      .to(gaugeFill, { strokeDashoffset: arcLen * 0.22, duration: 0.8, ease: 'power2.inOut' }, 0.35)
+      .to(gaugeFill, { strokeDashoffset: arcLen * 0.22, duration: 0.45, ease: 'power2.inOut' }, 0.4)
       .to(needle, {
-        t: 0.78, duration: 0.8, ease: 'power2.inOut',
+        t: 0.78, duration: 0.45, ease: 'power2.inOut',
         onUpdate: function () {
           var a = Math.PI * (1 - needle.t); // pi (E) -> 0 (F)
           gaugeNeedle.setAttribute('x2', (100 - 70 * Math.cos(a)).toFixed(1));
           gaugeNeedle.setAttribute('y2', (105 - 70 * Math.sin(a)).toFixed(1));
         }
-      }, 0.35);
-    scopeCopy('#s-fuel', tl, 0.45);
-    tl.to({}, { duration: 0.4 }); // hold
-  }, 120);
-  /* fix: scope the copy tween to this scene */
-  function scopeCopy(sel, tl, at) {
-    tl.fromTo(sel + ' .kicker, ' + sel + ' .big, ' + sel + ' .sub',
-      { y: 60, opacity: 0 }, { y: 0, opacity: 1, stagger: 0.08, duration: 0.55 }, at);
-  }
+      }, 0.4);
+    copyIn('#s-fuel', tl, 0.55);
+  });
 
   /* 3 · maintenance: stamps land one by one, gears turn */
-  sceneTl('#s-maint', function (tl) {
+  scene('#s-maint', function (tl) {
     tl.fromTo('#s-maint .stamp',
       { y: -140, opacity: 0, rotation: -14 },
-      { y: 0, opacity: 1, rotation: 0, stagger: 0.16, duration: 0.5, ease: 'back.out(1.6)' }, 0.05);
-    scopeCopy('#s-maint', tl, 0.55);
-    tl.to({}, { duration: 0.35 });
-    gsap.to('.gear-a', {
-      rotation: 220, scrollTrigger: { trigger: '#s-maint', start: 'top top', end: '+=130%', scrub: 1.2 }
-    });
-    gsap.to('.gear-b', {
-      rotation: -180, scrollTrigger: { trigger: '#s-maint', start: 'top top', end: '+=130%', scrub: 1.2 }
-    });
-  }, 130);
+      { y: 0, opacity: 1, rotation: 0, stagger: 0.12, duration: 0.45, ease: 'back.out(1.6)' }, 0.15);
+    copyIn('#s-maint', tl, 0.6);
+  });
+  gsap.to('.gear-a', {
+    rotation: 220, ease: 'none',
+    scrollTrigger: { trigger: '#s-maint', start: 'top bottom', end: 'bottom top', scrub: 1.2 }
+  });
+  gsap.to('.gear-b', {
+    rotation: -180, ease: 'none',
+    scrollTrigger: { trigger: '#s-maint', start: 'top bottom', end: 'bottom top', scrub: 1.2 }
+  });
 
   /* 4 · fault: warning pulses in */
-  sceneTl('#s-fault', function (tl) {
-    tl.fromTo('#warnTriangle', { scale: 0.4, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.5, ease: 'back.out(2)' }, 0.05)
-      .to('#warnTriangle', { scale: 1.12, duration: 0.18, yoyo: true, repeat: 3, ease: 'power1.inOut' }, 0.55);
-    scopeCopy('#s-fault', tl, 0.5);
-    tl.to({}, { duration: 0.35 });
-  }, 110);
+  scene('#s-fault', function (tl) {
+    tl.fromTo('#warnTriangle', { scale: 0.4, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.4, ease: 'back.out(2)' }, 0.15)
+      .to('#warnTriangle', { scale: 1.12, duration: 0.1, yoyo: true, repeat: 3, ease: 'power1.inOut' }, 0.55);
+    copyIn('#s-fault', tl, 0.55);
+  });
 
   /* 5 · report: bars grow, numbers count */
   var spend = { v: 0 }, km = { v: 0 }, eco = { v: 0 };
   var cSpend = document.getElementById('cSpend');
   var cKm = document.getElementById('cKm');
   var cEco = document.getElementById('cEco');
-  sceneTl('#s-report', function (tl) {
-    tl.fromTo('#chartBars i', { scaleY: 0 }, { scaleY: 1, stagger: 0.09, duration: 0.5, ease: 'power2.out' }, 0.05)
-      .to(spend, { v: 4820, duration: 0.6, onUpdate: function () { cSpend.textContent = fmt(Math.round(spend.v)); } }, 0.3)
-      .to(km, { v: 1450, duration: 0.6, onUpdate: function () { cKm.textContent = fmt(Math.round(km.v)); } }, 0.35)
-      .to(eco, { v: 12.4, duration: 0.6, onUpdate: function () { cEco.textContent = fmt(eco.v, 1); } }, 0.4);
-    scopeCopy('#s-report', tl, 0.5);
-    tl.to({}, { duration: 0.35 });
-  }, 120);
+  scene('#s-report', function (tl) {
+    tl.fromTo('#chartBars i', { scaleY: 0 }, { scaleY: 1, stagger: 0.07, duration: 0.4, ease: 'power2.out' }, 0.15)
+      .to(spend, { v: 4820, duration: 0.4, onUpdate: function () { cSpend.textContent = fmt(Math.round(spend.v)); } }, 0.35)
+      .to(km, { v: 1450, duration: 0.4, onUpdate: function () { cKm.textContent = fmt(Math.round(km.v)); } }, 0.4)
+      .to(eco, { v: 12.4, duration: 0.4, onUpdate: function () { cEco.textContent = fmt(eco.v, 1); } }, 0.45);
+    copyIn('#s-report', tl, 0.55);
+  });
 
   /* 6 · passport: doc flips in, stamp slams */
-  sceneTl('#s-passport', function (tl) {
-    tl.fromTo('#passportDoc', { y: 120, opacity: 0, rotate: -8 }, { y: 0, opacity: 1, rotate: 0, duration: 0.6, ease: 'power2.out' }, 0.05)
-      .fromTo('#passportDoc .doc-front', { rotationY: -70 }, { rotationY: 0, duration: 0.55, ease: 'power2.out' }, 0.3)
-      .fromTo('#passportDoc .d-stamp', { scale: 2.4, opacity: 0 }, { scale: 1, opacity: 0.9, duration: 0.28, ease: 'power3.in' }, 0.75);
-    scopeCopy('#s-passport', tl, 0.5);
-    tl.to({}, { duration: 0.35 });
-  }, 120);
+  scene('#s-passport', function (tl) {
+    tl.fromTo('#passportDoc', { y: 120, opacity: 0, rotate: -8 }, { y: 0, opacity: 1, rotate: 0, duration: 0.45, ease: 'power2.out' }, 0.1)
+      .fromTo('#passportDoc .doc-front', { rotationY: -70 }, { rotationY: 0, duration: 0.4, ease: 'power2.out' }, 0.35)
+      .fromTo('#passportDoc .d-stamp', { scale: 2.4, opacity: 0 }, { scale: 1, opacity: 0.9, duration: 0.18, ease: 'power3.in' }, 0.72);
+    copyIn('#s-passport', tl, 0.5);
+  });
 
   /* 7 · finale: tag swings, CTA rises */
-  sceneTl('#s-final', function (tl) {
-    tl.fromTo('.tag', { rotation: -16, y: -90, opacity: 0 }, { rotation: 0, y: 0, opacity: 1, duration: 0.7, ease: 'elastic.out(1, .6)' }, 0.05)
-      .fromTo('#tagPrice', { scale: 0 }, { scale: 1, duration: 0.4, ease: 'back.out(2.2)' }, 0.5);
-    scopeCopy('#s-final', tl, 0.45);
-    tl.fromTo('.cta', { y: 50, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5, ease: 'power2.out' }, 0.75)
-      .fromTo('.tiny', { opacity: 0 }, { opacity: 1, duration: 0.35 }, 0.9)
-      .to({}, { duration: 0.3 });
-  }, 120, { exit: false });
+  scene('#s-final', function (tl) {
+    tl.fromTo('.tag', { rotation: -16, y: -90, opacity: 0 }, { rotation: 0, y: 0, opacity: 1, duration: 0.5, ease: 'elastic.out(1, .6)' }, 0.15)
+      .fromTo('#tagPrice', { scale: 0 }, { scale: 1, duration: 0.3, ease: 'back.out(2.2)' }, 0.5);
+    copyIn('#s-final', tl, 0.5);
+    tl.fromTo('.cta', { y: 50, opacity: 0 }, { y: 0, opacity: 1, duration: 0.35, ease: 'power2.out' }, 0.7)
+      .fromTo('.tiny', { opacity: 0 }, { opacity: 1, duration: 0.25 }, 0.8);
+  }, { exit: false, hold: isCoarse ? 25 : 40 });
 
-  /* odometer units relabel on language change already handled by fmt closures */
 })();
