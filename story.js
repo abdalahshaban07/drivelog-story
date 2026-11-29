@@ -119,6 +119,8 @@
     var loaded = document.readyState === 'complete';
     window.addEventListener('load', function () { loaded = true; });
     var t0 = performance.now(), DUR = 1150, CAP = 3200, done = false;
+    setTimeout(finish, 4200); /* absolute backstop: loader can never stick */
+    window.addEventListener('error', finish);
     function finish() {
       if (done) return;
       done = true;
