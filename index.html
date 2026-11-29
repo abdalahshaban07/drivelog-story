@@ -52,7 +52,7 @@
     </div>
     <div class="copy copy-hero">
       <p class="over" data-i18n="hero.over">DriveLog بيقدّم</p>
-      <h1 class="mega" data-i18n="hero.title">حكاية عربية</h1>
+      <div class="mask"><h1 class="mega" data-i18n="hero.title">حكاية عربية</h1></div>
       <p class="sub" data-i18n="hero.sub">من أول يوم استلام… لحد يوم البيع، كل كيلومتر محسوب.</p>
     </div>
     <div class="scroll-cue" aria-hidden="true">
@@ -88,7 +88,7 @@
     </div>
     <div class="copy">
       <p class="kicker" data-i18n="fuel.kicker">التموين</p>
-      <h2 class="big" data-i18n="fuel.title">كل تعبئة… محسوبة</h2>
+      <div class="mask"><h2 class="big" data-i18n="fuel.title">كل تعبئة… محسوبة</h2></div>
       <p class="sub" data-i18n="fuel.sub">اللترات والسعر والمسافة — بتتسجل في ثواني، من غير ورق ولا كلام.</p>
     </div>
   </section>
@@ -107,7 +107,7 @@
     </div>
     <div class="copy">
       <p class="kicker" data-i18n="maint.kicker">الصيانة</p>
-      <h2 class="big" data-i18n="maint.title">صيانتها في ميعادها</h2>
+      <div class="mask"><h2 class="big" data-i18n="maint.title">صيانتها في ميعادها</h2></div>
       <p class="sub" data-i18n="maint.sub">كل جزء ليه موعد، والتطبيق فاكر عنك — قبل ما اللمبة تنوّر.</p>
     </div>
   </section>
@@ -115,6 +115,7 @@
   <!-- 4 · BREAKDOWNS -->
   <section class="scene scene-fault" id="s-fault">
     <div class="rain" aria-hidden="true"></div>
+    <div class="fault-flash" aria-hidden="true"></div>
     <div class="stage">
       <div class="warn" id="warnTriangle" aria-hidden="true">
         <div class="warn-glow"></div>
@@ -127,7 +128,7 @@
     </div>
     <div class="copy">
       <p class="kicker" data-i18n="fault.kicker">الأعطال</p>
-      <h2 class="big" data-i18n="fault.title">حتى الأعطال… مسجّلة</h2>
+      <div class="mask"><h2 class="big" data-i18n="fault.title">حتى الأعطال… مسجّلة</h2></div>
       <p class="sub" data-i18n="fault.sub">لمبة موتور، صوت غريب، عطل فجأة — اتسجّل واتحلّ، وتاريخه محفوظ.</p>
     </div>
   </section>
@@ -137,6 +138,7 @@
     <div class="stage">
       <div class="chart" aria-hidden="true">
         <div class="bars" id="chartBars">
+          <div class="bars-axis" aria-hidden="true"></div>
           <i style="--h:.45"></i><i style="--h:.7"></i><i style="--h:.55"></i><i style="--h:.9"></i><i style="--h:.65"></i><i style="--h:1"></i>
         </div>
         <div class="chart-nums">
@@ -148,7 +150,7 @@
     </div>
     <div class="copy">
       <p class="kicker" data-i18n="report.kicker">التقرير الشهري</p>
-      <h2 class="big" data-i18n="report.title">آخر الشهر… تعرف عربيتك</h2>
+      <div class="mask"><h2 class="big" data-i18n="report.title">آخر الشهر… تعرف عربيتك</h2></div>
       <p class="sub" data-i18n="report.sub">صرفت كام ومشيت قد إيه واستهلاكك عامل إزاي — في نظرة واحدة.</p>
     </div>
   </section>
@@ -171,7 +173,7 @@
     </div>
     <div class="copy">
       <p class="kicker" data-i18n="passport.kicker">جواز العربية</p>
-      <h2 class="big" data-i18n="passport.title">صفحة واحدة… تحكي كل حاجة</h2>
+      <div class="mask"><h2 class="big" data-i18n="passport.title">صفحة واحدة… تحكي كل حاجة</h2></div>
       <p class="sub" data-i18n="passport.sub">ملخص PDF لتاريخ عربيتك كله — حمّله أو شاركه في ثانية.</p>
     </div>
   </section>
@@ -191,7 +193,7 @@
     </div>
     <div class="copy">
       <p class="kicker" data-i18n="final.kicker">يوم البيع</p>
-      <h2 class="big" data-i18n="final.title">عربية ليها حكاية… تتباع بحقّها</h2>
+      <div class="mask"><h2 class="big" data-i18n="final.title">عربية ليها حكاية… تتباع بحقّها</h2></div>
       <p class="sub" data-i18n="final.sub">سجل كامل للصيانة والمصاريف يعني ثقة أعلى — وسعر أحسن.</p>
       <a class="cta" id="ctaBtn" href="https://abdalahshaban07.github.io/DriveLog/" target="_blank" rel="noopener">
         <span data-i18n="final.cta">ابدأ حكاية عربيتك</span>

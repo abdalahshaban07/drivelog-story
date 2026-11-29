@@ -174,12 +174,19 @@
   var bar = document.getElementById('progressBar');
   var ODO_MAX = 128450;
   var odoTarget = 0, odoVal = 0, odoStr = '0', odoLast = 0, odoRaf = 0;
+  var odoMark = 0, odoPill = document.getElementById('odometer');
 
   function odoTick(now) {
     odoRaf = 0;
     var diff = odoTarget - odoVal;
     if (Math.abs(diff) > 0.5) {
       odoVal += diff * 0.2;
+      var mark = Math.floor(odoVal / 10000);
+      if (mark !== odoMark) { /* milestone pop every 10k km */
+        odoMark = mark;
+        odoPill.classList.add('pop');
+        setTimeout(function () { odoPill.classList.remove('pop'); }, 260);
+      }
       if (now - odoLast >= 90 || Math.abs(diff) < 5) {
         odoLast = now;
         var s = fmt(Math.round(odoVal));
@@ -238,14 +245,37 @@
   }
 
   function copyIn(id, tl, at) {
-    tl.fromTo(id + ' .kicker, ' + id + ' .big, ' + id + ' .sub',
-      { y: 60, opacity: 0 }, { y: 0, opacity: 1, stagger: 0.09, duration: 0.55 }, at);
+    tl.fromTo(id + ' .kicker', { y: 26, opacity: 0 }, { y: 0, opacity: 1, duration: 0.45 }, at)
+      .fromTo(id + ' .big', { yPercent: 118 }, { yPercent: 0, duration: 0.85, ease: 'power4.out' }, at + 0.08)
+      .fromTo(id + ' .sub', { y: 38, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6 }, at + 0.22);
   }
 
-  /* 1 · hero: intro plays on load */
+  /* scroll-connected depth: stage layers drift against the copy as scenes pass.
+     Transform-only scrub on one composited layer per scene; skipped in lite. */
+  if (!lite) {
+    ['#s-fuel', '#s-maint', '#s-fault', '#s-report', '#s-passport', '#s-final'].forEach(function (sel) {
+      gsap.fromTo(sel + ' .stage', { y: 34 }, {
+        y: -34, ease: 'none',
+        scrollTrigger: { trigger: sel, start: 'top bottom', end: 'bottom top', scrub: true }
+      });
+    });
+    /* hero depth: stars and horizon drift slower than the scroll */
+    gsap.to('.stars', {
+      yPercent: 18, ease: 'none',
+      scrollTrigger: { trigger: '#s-hero', start: 'top top', end: 'bottom top', scrub: true }
+    });
+    gsap.to('.horizon', {
+      yPercent: 30, ease: 'none',
+      scrollTrigger: { trigger: '#s-hero', start: 'top top', end: 'bottom top', scrub: true }
+    });
+  }
+
+  /* 1 · hero: intro plays on load — mask-rise title, staggered support copy */
   gsap.fromTo('#heroCar', { x: -260, opacity: 0 }, { x: 0, opacity: 1, duration: 1.2, ease: 'power2.out', delay: 0.15 });
   gsap.fromTo('.beam', { opacity: 0, scaleX: 0.2 }, { opacity: 1, scaleX: 1, duration: 0.7, delay: 0.8 });
-  gsap.fromTo('.copy-hero > *', { y: 60, opacity: 0 }, { y: 0, opacity: 1, stagger: 0.14, duration: 0.8, ease: 'power2.out', delay: 0.45 });
+  gsap.fromTo('.over', { y: 26, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6, delay: 0.4 });
+  gsap.fromTo('.mega', { yPercent: 118 }, { yPercent: 0, duration: 1.05, ease: 'power4.out', delay: 0.5 });
+  gsap.fromTo('.copy-hero .sub', { y: 40, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7, delay: 0.8 });
   gsap.fromTo('.scroll-cue', { opacity: 0 }, { opacity: 1, duration: 0.5, delay: 1.5, clearProps: 'opacity' });
   gsap.to('.wheel', { rotation: 720, transformOrigin: 'center', duration: 1.6, ease: 'power2.out', delay: 0.15 });
   /* single cheap scrub accent: the car drives a touch further as it leaves.
@@ -276,6 +306,7 @@
 
   enterScene('#s-fuel', function (tl) {
     tl.fromTo('.receipt-paper', { scaleY: 0, transformOrigin: 'top center' }, { scaleY: 1, duration: 0.7, ease: 'power1.inOut' }, 0)
+      .to('.receipt-paper', { rotation: 1.3, duration: 0.13, yoyo: true, repeat: 1, ease: 'power1.inOut' }, 0.72) // fresh-print wobble
       .to(liters, {
         v: 28.5, duration: 0.6, ease: 'power1.out',
         onUpdate: function () { rLiters.textContent = fmt(liters.v, 1) + (lang === 'ar' ? ' لتر' : ' L'); }
@@ -286,13 +317,21 @@
       }, 0.35)
       .to(gaugeFill, { strokeDashoffset: arcLen * 0.22, duration: 0.7, ease: 'power2.inOut' }, 0.4)
       .to(needle, {
-        t: 0.78, duration: 0.7, ease: 'power2.inOut',
+        t: 0.84, duration: 0.5, ease: 'power2.in',
         onUpdate: function () {
           var a = Math.PI * (1 - needle.t); // pi (E) -> 0 (F)
           gaugeNeedle.setAttribute('x2', (100 - 70 * Math.cos(a)).toFixed(1));
           gaugeNeedle.setAttribute('y2', (105 - 70 * Math.sin(a)).toFixed(1));
         }
-      }, 0.4);
+      }, 0.4)
+      .to(needle, {
+        t: 0.78, duration: 0.55, ease: 'elastic.out(1, 0.55)',
+        onUpdate: function () {
+          var a = Math.PI * (1 - needle.t);
+          gaugeNeedle.setAttribute('x2', (100 - 70 * Math.cos(a)).toFixed(1));
+          gaugeNeedle.setAttribute('y2', (105 - 70 * Math.sin(a)).toFixed(1));
+        }
+      }, 0.9); // overshoot then settle
     copyIn('#s-fuel', tl, 0.3);
   });
 
@@ -300,14 +339,18 @@
   enterScene('#s-maint', function (tl) {
     tl.fromTo('#s-maint .stamp',
       { y: -140, opacity: 0, rotation: -14 },
-      { y: 0, opacity: 1, rotation: 0, stagger: 0.16, duration: 0.5, ease: 'back.out(1.6)' }, 0);
+      { y: 0, opacity: 1, rotation: 0, stagger: 0.16, duration: 0.5, ease: 'back.out(1.6)' }, 0)
+      .to('#s-maint .stamp', { scale: 1.06, duration: 0.11, yoyo: true, repeat: 1, stagger: 0.16, ease: 'power1.inOut' }, 0.42); // impact thud
     copyIn('#s-maint', tl, 0.3);
   });
 
   /* 4 · fault: warning pulses in */
   enterScene('#s-fault', function (tl) {
-    tl.fromTo('#warnTriangle', { scale: 0.4, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.5, ease: 'back.out(2)' }, 0)
-      .to('#warnTriangle', { scale: 1.12, duration: 0.18, yoyo: true, repeat: 3, ease: 'power1.inOut' }, 0.5);
+    tl.fromTo('.fault-flash', { opacity: 0 }, { opacity: 1, duration: 0.22, yoyo: true, repeat: 1, ease: 'power1.inOut' }, 0.05)
+      .fromTo('#warnTriangle', { scale: 0.4, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.5, ease: 'back.out(2)' }, 0)
+      .to('#warnTriangle', { scale: 1.12, duration: 0.18, yoyo: true, repeat: 3, ease: 'power1.inOut' }, 0.5)
+      .to('#warnTriangle', { x: 5, duration: 0.05, yoyo: true, repeat: 6, ease: 'none' }, 1.25) // glitch shudder
+      .to('#warnTriangle', { x: 0, duration: 0.05, ease: 'none' }, 1.62);
     copyIn('#s-fault', tl, 0.25);
   });
 
@@ -317,10 +360,14 @@
   var cKm = document.getElementById('cKm');
   var cEco = document.getElementById('cEco');
   enterScene('#s-report', function (tl) {
-    tl.fromTo('#chartBars i', { scaleY: 0 }, { scaleY: 1, stagger: 0.09, duration: 0.5, ease: 'power2.out' }, 0)
+    tl.fromTo('.bars-axis', { scaleX: 0 }, { scaleX: 1, duration: 0.6, ease: 'power2.out' }, 0.1)
+      .fromTo('#chartBars i', { scaleY: 0 }, { scaleY: 1, stagger: 0.09, duration: 0.5, ease: 'back.out(1.3)' }, 0.15)
       .to(spend, { v: 4820, duration: 0.6, onUpdate: function () { cSpend.textContent = fmt(Math.round(spend.v)); } }, 0.3)
       .to(km, { v: 1450, duration: 0.6, onUpdate: function () { cKm.textContent = fmt(Math.round(km.v)); } }, 0.35)
-      .to(eco, { v: 12.4, duration: 0.6, onUpdate: function () { cEco.textContent = fmt(eco.v, 1); } }, 0.4);
+      .to(eco, { v: 12.4, duration: 0.6, onUpdate: function () { cEco.textContent = fmt(eco.v, 1); } }, 0.4)
+      .to('#cSpend', { scale: 1.14, duration: 0.12, yoyo: true, repeat: 1 }, 0.9)
+      .to('#cKm', { scale: 1.14, duration: 0.12, yoyo: true, repeat: 1 }, 0.95)
+      .to('#cEco', { scale: 1.14, duration: 0.12, yoyo: true, repeat: 1 }, 1.0);
     copyIn('#s-report', tl, 0.3);
   });
 
@@ -328,14 +375,20 @@
   enterScene('#s-passport', function (tl) {
     tl.fromTo('#passportDoc', { y: 120, opacity: 0, rotate: -8 }, { y: 0, opacity: 1, rotate: 0, duration: 0.6 }, 0)
       .fromTo('#passportDoc .doc-front', { rotationY: -70 }, { rotationY: 0, duration: 0.55 }, 0.25)
-      .fromTo('#passportDoc .d-stamp', { scale: 2.4, opacity: 0 }, { scale: 1, opacity: 0.9, duration: 0.28, ease: 'power3.in' }, 0.7);
+      .fromTo('#passportDoc .d-stamp', { scale: 2.4, opacity: 0 }, { scale: 1, opacity: 0.9, duration: 0.28, ease: 'power3.in' }, 0.7)
+      .to('#passportDoc', { x: 3, duration: 0.06, yoyo: true, repeat: 4, ease: 'none' }, 0.98) // stamp impact shake
+      .to('#passportDoc', { x: 0, duration: 0.05, ease: 'none' }, 1.3);
     copyIn('#s-passport', tl, 0.3);
   });
 
   /* 7 · finale: tag swings, CTA rises */
   enterScene('#s-final', function (tl) {
-    tl.fromTo('.tag', { rotation: -16, y: -90, opacity: 0 }, { rotation: 0, y: 0, opacity: 1, duration: 0.7, ease: 'elastic.out(1, .6)' }, 0)
-      .fromTo('#tagPrice', { scale: 0 }, { scale: 1, duration: 0.4, ease: 'back.out(2.2)' }, 0.45);
+    /* pendulum drop: swings past rest, then settles in decaying arcs */
+    tl.fromTo('.tag', { rotation: -18, y: -90, opacity: 0 }, { rotation: 7, y: 0, opacity: 1, duration: 0.45, ease: 'power2.out' }, 0)
+      .to('.tag', { rotation: -3.5, duration: 0.28, ease: 'power1.inOut' }, 0.45)
+      .to('.tag', { rotation: 1.4, duration: 0.24, ease: 'power1.inOut' }, 0.73)
+      .to('.tag', { rotation: 0, duration: 0.2, ease: 'power1.inOut' }, 0.97)
+      .fromTo('#tagPrice', { scale: 0 }, { scale: 1, duration: 0.4, ease: 'back.out(3)' }, 0.5);
     copyIn('#s-final', tl, 0.3);
     tl.fromTo('.cta', { y: 50, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5 }, 0.7)
       .fromTo('.tiny', { opacity: 0 }, { opacity: 1, duration: 0.35 }, 0.85);
