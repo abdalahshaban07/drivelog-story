@@ -18,6 +18,15 @@
 
 <div class="progress" aria-hidden="true"><span id="progressBar"></span></div>
 
+<div class="loader" id="loader" aria-hidden="true">
+  <div class="loader-inner">
+    <svg class="loader-mark" viewBox="0 0 48 48" fill="none"><path d="M8 32c0-6 6-9 10-10 4-6 12-6 16 0 4 1 7 4 7 8" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><circle cx="16" cy="33" r="3.4" fill="currentColor"/><circle cx="32" cy="33" r="3.4" fill="currentColor"/></svg>
+    <div class="loader-num"><b id="loadPct">0</b><span>%</span></div>
+    <p class="loader-line" id="loadLine">بنسخّن الموتور…</p>
+  </div>
+</div>
+
+
 <header class="topbar">
   <span class="brand">DriveLog<span class="brand-dot">.</span></span>
   <button id="langToggle" type="button" aria-label="Switch language">English</button>
@@ -29,10 +38,17 @@
   <span class="odo-unit" data-i18n="odo.unit">كم</span>
 </div>
 
+<nav class="rail" id="rail" aria-hidden="true">
+  <span class="rail-num" id="railNum">٠١</span>
+  <span class="rail-name" id="railName">البداية</span>
+  <span class="rail-dots" id="railDots"><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+</nav>
+
 <main id="story">
 
   <!-- 1 · HERO -->
   <section class="scene scene-hero" id="s-hero">
+    <div class="ghost" aria-hidden="true">٠١</div>
     <canvas class="stars" id="starsCanvas" aria-hidden="true"></canvas>
     <div class="horizon" aria-hidden="true"></div>
     <div class="road" aria-hidden="true">
@@ -40,7 +56,16 @@
     </div>
     <div class="car-wrap" aria-hidden="true">
       <svg class="car" id="heroCar" viewBox="0 0 340 140" fill="none">
+        <defs>
+          <linearGradient id="bodyGrad" x1="0" y1="30" x2="0" y2="110" gradientUnits="userSpaceOnUse">
+            <stop offset="0" stop-color="#3a2c1e"/><stop offset=".55" stop-color="#2a2119"/><stop offset="1" stop-color="#1d1610"/>
+          </linearGradient>
+          <radialGradient id="underGlow" cx=".5" cy=".5" r=".5">
+            <stop offset="0" stop-color="#f0a832" stop-opacity=".5"/><stop offset="1" stop-color="#f0a832" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
         <ellipse class="car-shadow" cx="170" cy="122" rx="130" ry="8"/>
+        <ellipse class="car-glow" cx="170" cy="118" rx="150" ry="14"/>
         <path class="car-body" d="M28 96 C28 78 48 70 76 65 C92 44 122 34 162 34 C204 34 230 46 250 60 C286 64 314 72 314 88 L312 98 C312 104 307 107 300 107 L272 107 A24 24 0 0 0 224 107 L124 107 A24 24 0 0 0 76 107 L40 107 C32 107 28 103 28 96 Z"/>
         <path class="car-glass" d="M96 63 C110 46 134 40 162 40 C190 40 212 48 226 60 C192 64 130 64 96 63 Z"/>
         <rect class="car-detail" x="150" y="70" width="26" height="4" rx="2"/>
@@ -49,6 +74,20 @@
         <g class="wheel wheel-b"><circle cx="248" cy="107" r="17"/><circle class="hub" cx="248" cy="107" r="6"/><path class="spoke" d="M248 92 v30 M233 107 h30"/></g>
         <path class="beam" d="M314 82 L460 55 L460 115 L314 96 Z"/>
       </svg>
+      <div class="pedestal" aria-hidden="true"></div>
+      <div class="orbit orbit-far" aria-hidden="true">
+        <svg class="op" style="top:4%;inset-inline-start:2%;width:16px" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.6"/></svg>
+        <svg class="op" style="top:70%;inset-inline-end:4%;width:13px" viewBox="0 0 24 24"><path d="M12 3c3.2 4.6 6 7.6 6 11a6 6 0 1 1-12 0c0-3.4 2.8-6.4 6-11z"/></svg>
+        <svg class="op" style="top:34%;inset-inline-end:-6%;width:15px" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 9h6M9 13h6"/></svg>
+      </div>
+      <div class="orbit orbit-mid" aria-hidden="true">
+        <svg class="op" style="top:12%;inset-inline-end:6%;width:22px" viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17v3h3l5.3-5.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.1-2.1 2.7-2.5z"/></svg>
+        <svg class="op" style="top:56%;inset-inline-start:-8%;width:20px" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l2.5 2.5M14 9l2 2"/></svg>
+      </div>
+      <div class="orbit orbit-near" aria-hidden="true">
+        <svg class="op" style="top:26%;inset-inline-start:8%;width:30px" viewBox="0 0 24 24"><path d="M12 3c3.2 4.6 6 7.6 6 11a6 6 0 1 1-12 0c0-3.4 2.8-6.4 6-11z"/></svg>
+        <svg class="op" style="top:64%;inset-inline-end:12%;width:26px" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.6"/></svg>
+      </div>
     </div>
     <div class="copy copy-hero">
       <p class="over" data-i18n="hero.over">DriveLog بيقدّم</p>
@@ -63,6 +102,8 @@
 
   <!-- 2 · FUELING -->
   <section class="scene scene-fuel" id="s-fuel">
+    <div class="curtain" aria-hidden="true"></div>
+    <div class="ghost" aria-hidden="true">٠٢</div>
     <div class="stage">
       <div class="receipt" aria-hidden="true">
         <div class="receipt-paper" id="receiptPaper">
@@ -95,6 +136,8 @@
 
   <!-- 3 · MAINTENANCE -->
   <section class="scene scene-maint" id="s-maint">
+    <div class="curtain" aria-hidden="true"></div>
+    <div class="ghost" aria-hidden="true">٠٣</div>
     <div class="stage">
       <div class="stamps" aria-hidden="true">
         <div class="stamp"><i><svg viewBox="0 0 24 24"><path d="M12 3c3.2 4.6 6 7.6 6 11a6 6 0 1 1-12 0c0-3.4 2.8-6.4 6-11z"/></svg></i><b data-i18n="maint.s1">زيت موتور</b><span>50,000 كم</span></div>
@@ -114,6 +157,8 @@
 
   <!-- 4 · BREAKDOWNS -->
   <section class="scene scene-fault" id="s-fault">
+    <div class="curtain" aria-hidden="true"></div>
+    <div class="ghost" aria-hidden="true">٠٤</div>
     <div class="rain" aria-hidden="true"></div>
     <div class="fault-flash" aria-hidden="true"></div>
     <div class="stage">
@@ -135,7 +180,11 @@
 
   <!-- 5 · MONTHLY REPORT -->
   <section class="scene scene-report" id="s-report">
+    <div class="curtain" aria-hidden="true"></div>
+    <div class="ghost" aria-hidden="true">٠٥</div>
     <div class="stage">
+      <div class="mini-card mc1" aria-hidden="true"><b>47.75 ج</b><span>سعر اللتر</span></div>
+      <div class="mini-card mc2" aria-hidden="true"><b>52,300</b><span>كم على العداد</span></div>
       <div class="chart" aria-hidden="true">
         <div class="bars" id="chartBars">
           <div class="bars-axis" aria-hidden="true"></div>
@@ -157,6 +206,8 @@
 
   <!-- 6 · CAR PASSPORT -->
   <section class="scene scene-passport" id="s-passport">
+    <div class="curtain" aria-hidden="true"></div>
+    <div class="ghost" aria-hidden="true">٠٦</div>
     <div class="stage">
       <div class="doc" id="passportDoc" aria-hidden="true">
         <div class="doc-page doc-back"></div>
@@ -180,6 +231,9 @@
 
   <!-- 7 · RESALE / CTA -->
   <section class="scene scene-final" id="s-final">
+    <svg class="wave" viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true"><path d="M0 24 L0 14 Q25 2 50 12 T100 8 L100 24 Z"/></svg>
+    <div class="curtain" aria-hidden="true"></div>
+    <div class="ghost" aria-hidden="true">٠٧</div>
     <div class="final-glow" aria-hidden="true"></div>
     <div class="stage">
       <div class="tag" aria-hidden="true">

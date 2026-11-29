@@ -204,9 +204,9 @@ body {
 [dir="rtl"] .road-line { animation-name: roadmove-rtl; }
 @keyframes roadmove-rtl { to { transform: translateX(92px); } }
 
-.car-wrap { position: relative; z-index: 3; width: min(72vw, 480px); }
+.car-wrap { position: relative; z-index: 3; width: min(84vw, 560px); }
 .car { width: 100%; height: auto; overflow: visible; }
-.car-body { fill: #2a2119; stroke: rgba(247, 196, 90, .55); stroke-width: 2; }
+.car-body { fill: url(#bodyGrad); stroke: rgba(247, 196, 90, .55); stroke-width: 2; }
 .car-glass { fill: rgba(247, 196, 90, .16); stroke: rgba(247, 196, 90, .35); stroke-width: 1.5; }
 .car-detail { fill: rgba(247, 196, 90, .5); }
 .car-light { fill: var(--fuel-hi); filter: drop-shadow(0 0 8px var(--fuel)); }
@@ -215,6 +215,7 @@ body {
   filter: blur(2px);
   transform-origin: 314px 89px;
 }
+.car-glow { fill: url(#underGlow); }
 .car-shadow { fill: rgba(0, 0, 0, .55); filter: blur(4px); }
 .wheel circle:first-child { fill: #14100d; stroke: rgba(245, 234, 217, .6); stroke-width: 3; }
 .wheel .hub { fill: var(--fuel); stroke: none; }
@@ -377,7 +378,7 @@ body {
 }
 
 /* ---------- finale ---------- */
-.scene-final { background: radial-gradient(110% 100% at 50% 115%, #2b1d0d 0%, var(--bg) 58%); }
+.scene-final { background: linear-gradient(to bottom, #2b1d0d 0%, var(--bg) 52%); }
 .final-glow {
   position: absolute; inset: 0; z-index: 1; pointer-events: none;
   background: radial-gradient(46% 34% at 50% 62%, rgba(240, 168, 50, .16), transparent 70%);
@@ -443,4 +444,104 @@ body {
 @media (max-width: 420px) {
   .scene { padding-inline: 18px; }
   .stamps { gap: 9px; }
+}
+
+/* ---------- loader: odometer boot, lifts as a curtain ---------- */
+.loader {
+  position: fixed; inset: 0; z-index: 80; background: var(--bg);
+  display: flex; align-items: center; justify-content: center;
+  transition: transform .75s cubic-bezier(.7, 0, .3, 1);
+}
+.loader.done { transform: translateY(-101%); }
+.loader-inner { text-align: center; }
+.loader-mark { width: 46px; color: var(--fuel); margin-inline: auto; }
+.loader-num { font-size: 2.4rem; font-weight: 900; color: var(--text); font-variant-numeric: tabular-nums; line-height: 1.1; }
+.loader-num b { color: var(--fuel-hi); font-weight: 900; }
+.loader-num span { color: var(--muted); font-size: 1.2rem; }
+.loader-line { color: var(--muted); font-weight: 700; font-size: .9rem; margin-top: 4px; min-height: 1.4em; }
+body.loading { overflow: hidden; }
+body.loading .topbar, body.loading .odo, body.loading .rail, body.loading .progress { opacity: 0; }
+.topbar, .odo, .rail, .progress { transition: opacity .4s ease .1s; }
+
+/* ---------- scene rail: numbered progress, vertical on the edge ---------- */
+.rail {
+  position: fixed; top: 50%; inset-inline-end: 12px; translate: 0 -50%; z-index: 45;
+  display: flex; flex-direction: column; align-items: center; gap: 7px;
+  color: var(--muted); font-weight: 800; pointer-events: none;
+}
+.rail-num { color: var(--fuel-hi); font-size: .95rem; font-variant-numeric: tabular-nums; }
+.rail-name { display: none; font-size: .62rem; letter-spacing: .04em; opacity: .8; text-align: center; max-width: 64px; }
+@media (min-width: 768px) { .rail-name { display: block; } }
+.rail-dots { display: flex; flex-direction: column; gap: 5px; }
+.rail-dots i { width: 5px; height: 5px; border-radius: 50%; background: rgba(245, 234, 217, .22); transition: transform .3s var(--ease-out), background .3s; }
+.rail-dots i.on { background: var(--fuel); transform: scale(1.55); }
+@media (max-width: 430px) { .rail-name { display: none; } }
+
+/* ---------- ghost scene numerals: huge cinema backdrop, drifts slow ---------- */
+.ghost {
+  position: absolute; top: 4%; inset-inline-end: -3%; z-index: 1;
+  font-size: clamp(11rem, 46vw, 24rem); font-weight: 900; line-height: 1;
+  color: rgba(240, 168, 50, .07); pointer-events: none; user-select: none;
+  font-variant-numeric: tabular-nums; will-change: transform;
+}
+.scene-fault .ghost { color: rgba(226, 87, 76, .06); }
+.lite .ghost { will-change: auto; }
+
+/* ---------- curtains: color-wipe scene reveals, transform-only ---------- */
+.curtain { position: absolute; inset: 0; z-index: 8; pointer-events: none; }
+.scene-fuel .curtain { background: #1a1207; }
+.scene-maint .curtain { background: #12100c; }
+.scene-fault .curtain { background: #1c0d0b; }
+.scene-report .curtain { background: #14110a; }
+.scene-passport .curtain { background: #151009; }
+.scene-final .curtain { background: #0c0a08; }
+
+/* ---------- hero: pedestal + orbiting parts at three depths ---------- */
+.pedestal {
+  position: absolute; bottom: -8%; inset-inline-start: 50%; translate: 50% 0; z-index: -1;
+  width: 118%; height: 30%;
+  background: radial-gradient(50% 55% at 50% 50%, rgba(240, 168, 50, .20), rgba(240, 168, 50, .05) 55%, transparent 75%);
+  border-radius: 50%;
+}
+[dir="ltr"] .pedestal { translate: -50% 0; }
+.pedestal::after {
+  content: ''; position: absolute; inset: 18% 8%; border-radius: 50%;
+  background: radial-gradient(50% 60% at 50% 50%, rgba(0, 0, 0, .5), transparent 70%);
+}
+.orbit { position: absolute; inset: -25% -25% 0 -25%; pointer-events: none; z-index: 1; }
+.orbit .op { position: absolute; fill: rgba(247, 196, 90, .85); stroke: none; }
+.orbit .op path, .orbit .op circle, .orbit .op rect { stroke: rgba(14, 12, 10, .35); stroke-width: .6; }
+.orbit-far { opacity: .45; z-index: 0; }
+.orbit-mid { opacity: .8; }
+.orbit-near { opacity: .95; z-index: 4; }
+.orbit-far .op { animation: driftA 11s ease-in-out infinite; }
+.orbit-far .op:nth-child(2) { animation-delay: -3.5s; }
+.orbit-far .op:nth-child(3) { animation-delay: -7s; }
+.orbit-mid .op { animation: driftB 8s ease-in-out infinite; }
+.orbit-mid .op:nth-child(2) { animation-delay: -4s; }
+.orbit-near .op { animation: driftC 6s ease-in-out infinite; }
+.orbit-near .op:nth-child(2) { animation-delay: -3s; }
+.lite .orbit-near .op { animation-duration: 9s; }
+@keyframes driftA { 0%, 100% { transform: translate(0, 0) rotate(0); } 50% { transform: translate(-7px, -12px) rotate(-5deg); } }
+@keyframes driftB { 0%, 100% { transform: translate(0, 0) rotate(0); } 50% { transform: translate(9px, -16px) rotate(6deg); } }
+@keyframes driftC { 0%, 100% { transform: translate(0, 0) rotate(0); } 50% { transform: translate(-12px, -22px) rotate(-8deg); } }
+
+/* ---------- wave edge into the finale ---------- */
+.wave { position: absolute; top: 0; inset-inline: 0; width: 100%; height: clamp(38px, 8vw, 84px); transform: translateY(-99%); z-index: 2; display: block; }
+.wave path { fill: #2b1d0d; }
+
+/* ---------- mini record cards: collage depth in the report scene ---------- */
+.mini-card {
+  position: absolute; z-index: 2; background: var(--paper, #f7ead7); color: #2a1c10;
+  padding: 10px 14px; border-radius: 4px; text-align: center; line-height: 1.35;
+  box-shadow: 0 14px 30px rgba(0, 0, 0, .5); opacity: .92; will-change: transform;
+}
+.mini-card b { display: block; font-weight: 900; font-size: .95rem; }
+.mini-card span { font-size: .68rem; font-weight: 700; color: #6b4f2a; }
+.mc1 { top: 5%; inset-inline-start: 2%; rotate: -6deg; z-index: 1; }
+.mc2 { top: 24%; inset-inline-end: 2%; rotate: 5deg; z-index: 1; }
+.lite .mini-card { will-change: auto; box-shadow: 0 8px 18px rgba(0, 0, 0, .45); }
+@media (max-width: 430px) {
+  .mc1 { top: 4%; inset-inline-start: 2%; padding: 8px 10px; }
+  .mc2 { top: 26%; inset-inline-end: 2%; padding: 8px 10px; }
 }

@@ -38,7 +38,9 @@
       'final.kicker': 'يوم البيع', 'final.title': 'عربية ليها حكاية… تتباع بحقّها',
       'final.sub': 'سجل كامل للصيانة والمصاريف يعني ثقة أعلى — وسعر أحسن.',
       'final.cta': 'ابدأ حكاية عربيتك',
-      'final.note': 'مجاني · بيشتغل على أي موبايل · بياناتك على جهازك'
+      'final.note': 'مجاني · بيشتغل على أي موبايل · بياناتك على جهازك',
+      'rail.1': 'البداية', 'rail.2': 'التموين', 'rail.3': 'الصيانة', 'rail.4': 'الأعطال',
+      'rail.5': 'التقرير', 'rail.6': 'الجواز', 'rail.7': 'البيع'
     },
     en: {
       'odo.label': 'TRIP ODO', 'odo.unit': 'km',
@@ -64,7 +66,9 @@
       'final.kicker': 'Resale day', 'final.title': 'A car with a story sells for its worth',
       'final.sub': 'A full maintenance and expense record means more trust, and a better price.',
       'final.cta': 'Start your car\u2019s story',
-      'final.note': 'Free · Works on any phone · Your data stays on your device'
+      'final.note': 'Free · Works on any phone · Your data stays on your device',
+      'rail.1': 'Start', 'rail.2': 'Fueling', 'rail.3': 'Service', 'rail.4': 'Breakdowns',
+      'rail.5': 'Report', 'rail.6': 'Passport', 'rail.7': 'Resale'
     }
   };
 
@@ -85,6 +89,7 @@
     document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
     document.title = lang === 'ar' ? 'حكاية عربية — DriveLog' : 'A Car\u2019s Story — DriveLog';
     toggle.textContent = lang === 'ar' ? 'English' : 'العربية';
+    if (window.__updateRail) window.__updateRail();
     var nodes = document.querySelectorAll('[data-i18n]');
     for (var i = 0; i < nodes.length; i++) {
       var key = nodes[i].getAttribute('data-i18n');
@@ -96,6 +101,82 @@
     applyLang(lang === 'ar' ? 'en' : 'ar');
   });
   applyLang(lang);
+
+
+  /* ---------------- loader: odometer boot, lifts as a curtain ---------------- */
+  var LOAD_LINES = {
+    ar: ['بنسخّن الموتور…', 'بنعدّ الكيلومترات…', 'أهو جاهز.'],
+    en: ['Warming up the engine\u2026', 'Counting the kilometers\u2026', 'Ready to roll.']
+  };
+  (function bootLoader() {
+    var el = document.getElementById('loader');
+    if (!el) { window.__loaderDone = true; return; }
+    if (reduced) { /* no theater for reduced motion */
+      el.remove();
+      window.__loaderDone = true;
+      if (window.__heroIntro) window.__heroIntro();
+      return;
+    }
+    document.body.classList.add('loading');
+    var pctEl = document.getElementById('loadPct');
+    var lineEl = document.getElementById('loadLine');
+    var lines = LOAD_LINES[lang] || LOAD_LINES.ar;
+    var loaded = document.readyState === 'complete';
+    window.addEventListener('load', function () { loaded = true; });
+    var t0 = performance.now(), DUR = 1150, CAP = 3200, done = false;
+    function finish() {
+      if (done) return;
+      done = true;
+      window.__loaderDone = true;
+      document.body.classList.remove('loading');
+      el.classList.add('done');
+      if (window.__heroIntro) window.__heroIntro();
+      setTimeout(function () { el.remove(); }, 900);
+    }
+    (function tick(now) {
+      var t = Math.min(1, (now - t0) / DUR);
+      var eased = t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+      var p = Math.round(eased * 100);
+      pctEl.textContent = p;
+      lineEl.textContent = p >= 85 ? lines[2] : p >= 40 ? lines[1] : lines[0];
+      if ((t >= 1 && loaded) || now - t0 > CAP) { finish(); return; }
+      requestAnimationFrame(tick);
+    })(t0);
+  })();
+
+  /* ---------------- scene rail: numbered dot progress ---------------- */
+  var RAIL_SCENES = ['s-hero', 's-fuel', 's-maint', 's-fault', 's-report', 's-passport', 's-final'];
+  var railNum = document.getElementById('railNum');
+  var railName = document.getElementById('railName');
+  var railDots = document.getElementById('railDots');
+  var railDotEls = railDots ? railDots.children : [];
+  var railIdx = 0;
+  var AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  function toArDigits(s) { return s.replace(/\d/g, function (d) { return AR_DIGITS[+d]; }); }
+  window.__updateRail = function () {
+    if (!railNum) return;
+    var n = pad2(railIdx + 1);
+    railNum.textContent = lang === 'ar' ? toArDigits(n) : n;
+    var label = (I18N[lang]['rail.' + (railIdx + 1)]) || '';
+    railName.textContent = label;
+    for (var i = 0; i < railDotEls.length; i++) railDotEls[i].className = i === railIdx ? 'on' : '';
+  };
+  if ('IntersectionObserver' in window) {
+    var railIO = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (en.isIntersecting) {
+          var i = RAIL_SCENES.indexOf(en.target.id);
+          if (i >= 0 && i !== railIdx) { railIdx = i; window.__updateRail(); }
+        }
+      });
+    }, { threshold: 0.45 });
+    RAIL_SCENES.forEach(function (id) {
+      var s = document.getElementById(id);
+      if (s) railIO.observe(s);
+    });
+  }
+  window.__updateRail();
 
   /* ---------------- fps meter (?fps=1) ---------------- */
   if (/[?&]fps=1/.test(location.search)) {
@@ -236,6 +317,19 @@
   function enterScene(id, build, start) {
     var tl = gsap.timeline({ paused: true, defaults: { ease: 'power2.out' } });
     build(tl);
+    /* the curtain wipes up first; the build follows a beat behind it */
+    var curtain = document.querySelector(id + ' .curtain');
+    if (curtain) {
+      tl.delay(0.24);
+      ScrollTrigger.create({
+        trigger: id,
+        start: start || 'top 80%',
+        once: true,
+        onEnter: function () {
+          gsap.to(curtain, { yPercent: -101, duration: 0.85, ease: 'power3.inOut' });
+        }
+      });
+    }
     ScrollTrigger.create({
       trigger: id,
       start: start || 'top 80%',
@@ -259,6 +353,35 @@
         scrollTrigger: { trigger: sel, start: 'top bottom', end: 'bottom top', scrub: true }
       });
     });
+    /* ghost numerals drift slower than the stage: cinema backdrop */
+    gsap.utils.toArray('.ghost').forEach(function (g) {
+      gsap.fromTo(g, { y: 70 }, {
+        y: -70, ease: 'none',
+        scrollTrigger: { trigger: g.closest('section'), start: 'top bottom', end: 'bottom top', scrub: true }
+      });
+    });
+    /* hero orbit layers at three depths (icons drift on their own CSS loops) */
+    gsap.to('.orbit-far', {
+      y: -34, ease: 'none',
+      scrollTrigger: { trigger: '#s-hero', start: 'top top', end: 'bottom top', scrub: true }
+    });
+    gsap.to('.orbit-mid', {
+      y: -64, ease: 'none',
+      scrollTrigger: { trigger: '#s-hero', start: 'top top', end: 'bottom top', scrub: true }
+    });
+    gsap.to('.orbit-near', {
+      y: -110, ease: 'none',
+      scrollTrigger: { trigger: '#s-hero', start: 'top top', end: 'bottom top', scrub: true }
+    });
+    /* report collage minis float at their own rates */
+    gsap.to('.mc1', {
+      y: -56, ease: 'none',
+      scrollTrigger: { trigger: '#s-report', start: 'top bottom', end: 'bottom top', scrub: true }
+    });
+    gsap.to('.mc2', {
+      y: -88, ease: 'none',
+      scrollTrigger: { trigger: '#s-report', start: 'top bottom', end: 'bottom top', scrub: true }
+    });
     /* hero depth: stars and horizon drift slower than the scroll */
     gsap.to('.stars', {
       yPercent: 18, ease: 'none',
@@ -270,14 +393,19 @@
     });
   }
 
-  /* 1 · hero: intro plays on load — mask-rise title, staggered support copy */
-  gsap.fromTo('#heroCar', { x: -260, opacity: 0 }, { x: 0, opacity: 1, duration: 1.2, ease: 'power2.out', delay: 0.15 });
-  gsap.fromTo('.beam', { opacity: 0, scaleX: 0.2 }, { opacity: 1, scaleX: 1, duration: 0.7, delay: 0.8 });
-  gsap.fromTo('.over', { y: 26, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6, delay: 0.4 });
-  gsap.fromTo('.mega', { yPercent: 118 }, { yPercent: 0, duration: 1.05, ease: 'power4.out', delay: 0.5 });
-  gsap.fromTo('.copy-hero .sub', { y: 40, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7, delay: 0.8 });
-  gsap.fromTo('.scroll-cue', { opacity: 0 }, { opacity: 1, duration: 0.5, delay: 1.5, clearProps: 'opacity' });
-  gsap.to('.wheel', { rotation: 720, transformOrigin: 'center', duration: 1.6, ease: 'power2.out', delay: 0.15 });
+  /* 1 · hero: intro plays when the loader lifts — mask-rise title, staggered support copy */
+  function heroIntro() {
+    gsap.fromTo('#heroCar', { x: -260, opacity: 0 }, { x: 0, opacity: 1, duration: 1.2, ease: 'power2.out', delay: 0.15 });
+    gsap.fromTo('.beam', { opacity: 0, scaleX: 0.2 }, { opacity: 1, scaleX: 1, duration: 0.7, delay: 0.8 });
+    gsap.fromTo('.over', { y: 26, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6, delay: 0.4 });
+    gsap.fromTo('.mega', { yPercent: 118 }, { yPercent: 0, duration: 1.05, ease: 'power4.out', delay: 0.5 });
+    gsap.fromTo('.copy-hero .sub', { y: 40, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7, delay: 0.8 });
+    gsap.fromTo('.scroll-cue', { opacity: 0 }, { opacity: 1, duration: 0.5, delay: 1.5, clearProps: 'opacity' });
+    gsap.to('.wheel-a', { rotation: 720, svgOrigin: '100 107', duration: 1.6, ease: 'power2.out', delay: 0.15 });
+    gsap.to('.wheel-b', { rotation: 720, svgOrigin: '248 107', duration: 1.6, ease: 'power2.out', delay: 0.15 });
+  }
+  window.__heroIntro = heroIntro;
+  if (window.__loaderDone) heroIntro();
   /* single cheap scrub accent: the car drives a touch further as it leaves.
      The hero copy fades via a one-shot CSS transition instead of a scrub, so
      the big gradient-clipped title is not repainted on every scroll frame. */
