@@ -1,0 +1,320 @@
+/* DriveLog — حكاية عربية · scroll storytelling */
+(function () {
+  'use strict';
+
+  var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ---------------- i18n ---------------- */
+  var I18N = {
+    ar: {
+      'odo.label': 'عداد الرحلة', 'odo.unit': 'كم',
+      'hero.over': 'DriveLog بيقدّم',
+      'hero.title': 'حكاية عربية',
+      'hero.sub': 'من أول يوم استلام… لحد يوم البيع، كل كيلومتر محسوب.',
+      'hero.cue': 'انزل تحت',
+      'fuel.kicker': 'التموين', 'fuel.title': 'كل تعبئة… محسوبة',
+      'fuel.sub': 'اللترات والسعر والمسافة — بتتسجل في ثواني، من غير ورق ولا كلام.',
+      'fuel.rhead': 'إيصال تموين', 'fuel.rfuel': 'بنزين ٩٢', 'fuel.rprice': 'سعر اللتر',
+      'fuel.rtotal': 'الإجمالي', 'fuel.rodo': 'العداد',
+      'maint.kicker': 'الصيانة', 'maint.title': 'صيانتها في ميعادها',
+      'maint.sub': 'كل جزء ليه موعد، والتطبيق فاكر عنك — قبل ما اللمبة تنوّر.',
+      'maint.s1': 'زيت موتور', 'maint.s2': 'فلتر هواء', 'maint.s3': 'تيل فرامل', 'maint.s4': 'كاوتش',
+      'fault.kicker': 'الأعطال', 'fault.title': 'حتى الأعطال… مسجّلة',
+      'fault.sub': 'لمبة موتور، صوت غريب، عطل فجأة — اتسجّل واتحلّ، وتاريخه محفوظ.',
+      'report.kicker': 'التقرير الشهري', 'report.title': 'آخر الشهر… تعرف عربيتك',
+      'report.sub': 'صرفت كام ومشيت قد إيه واستهلاكك عامل إزاي — في نظرة واحدة.',
+      'report.spend': 'مصاريف الشهر (ج)', 'report.km': 'كيلومتر', 'report.eco': 'كم/لتر',
+      'passport.kicker': 'جواز العربية', 'passport.title': 'صفحة واحدة… تحكي كل حاجة',
+      'passport.sub': 'ملخص PDF لتاريخ عربيتك كله — حمّله أو شاركه في ثانية.',
+      'passport.doctitle': 'جواز العربية', 'passport.stamp': 'موثّق',
+      'final.kicker': 'يوم البيع', 'final.title': 'عربية ليها حكاية… تتباع بحقّها',
+      'final.sub': 'سجل كامل للصيانة والمصاريف يعني ثقة أعلى — وسعر أحسن.',
+      'final.cta': 'ابدأ حكاية عربيتك',
+      'final.note': 'مجاني · بيشتغل على أي موبايل · بياناتك على جهازك'
+    },
+    en: {
+      'odo.label': 'TRIP ODO', 'odo.unit': 'km',
+      'hero.over': 'DriveLog presents',
+      'hero.title': 'A Car\u2019s Story',
+      'hero.sub': 'From day one to resale day, every kilometer counts.',
+      'hero.cue': 'Scroll',
+      'fuel.kicker': 'Fueling', 'fuel.title': 'Every fill-up, counted',
+      'fuel.sub': 'Liters, price and distance, logged in seconds. No paper, no guessing.',
+      'fuel.rhead': 'FUEL RECEIPT', 'fuel.rfuel': '92 octane', 'fuel.rprice': 'Price / liter',
+      'fuel.rtotal': 'Total', 'fuel.rodo': 'Odometer',
+      'maint.kicker': 'Maintenance', 'maint.title': 'Serviced on time',
+      'maint.sub': 'Every part has a due date, and the app remembers for you, before the warning light does.',
+      'maint.s1': 'Engine oil', 'maint.s2': 'Air filter', 'maint.s3': 'Brake pads', 'maint.s4': 'Tires',
+      'fault.kicker': 'Breakdowns', 'fault.title': 'Even breakdowns get logged',
+      'fault.sub': 'A warning light, a strange noise, a sudden fault. Recorded, fixed, remembered.',
+      'report.kicker': 'Monthly report', 'report.title': 'Know your car, every month',
+      'report.sub': 'What you spent, how far you drove, your real consumption. One glance.',
+      'report.spend': 'Spent this month (EGP)', 'report.km': 'Kilometers', 'report.eco': 'km / liter',
+      'passport.kicker': 'Car passport', 'passport.title': 'One page tells it all',
+      'passport.sub': 'A PDF summary of your car\u2019s whole history. Download or share in a second.',
+      'passport.doctitle': 'Car Passport', 'passport.stamp': 'VERIFIED',
+      'final.kicker': 'Resale day', 'final.title': 'A car with a story sells for its worth',
+      'final.sub': 'A full maintenance and expense record means more trust, and a better price.',
+      'final.cta': 'Start your car\u2019s story',
+      'final.note': 'Free · Works on any phone · Your data stays on your device'
+    }
+  };
+
+  var lang = 'ar';
+  try { lang = localStorage.getItem('drivelog-story-lang') || 'ar'; } catch (e) {}
+
+  var toggle = document.getElementById('langToggle');
+
+  function fmt(n, dec) {
+    return n.toLocaleString('en-US', { minimumFractionDigits: dec || 0, maximumFractionDigits: dec || 0 });
+  }
+
+  function applyLang(next) {
+    lang = next;
+    try { localStorage.setItem('drivelog-story-lang', lang); } catch (e) {}
+    var dict = I18N[lang];
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+    document.title = lang === 'ar' ? 'حكاية عربية — DriveLog' : 'A Car\u2019s Story — DriveLog';
+    toggle.textContent = lang === 'ar' ? 'English' : 'العربية';
+    var nodes = document.querySelectorAll('[data-i18n]');
+    for (var i = 0; i < nodes.length; i++) {
+      var key = nodes[i].getAttribute('data-i18n');
+      if (dict[key]) nodes[i].textContent = dict[key];
+    }
+  }
+
+  toggle.addEventListener('click', function () {
+    applyLang(lang === 'ar' ? 'en' : 'ar');
+  });
+  applyLang(lang);
+
+  /* ---------------- stars canvas (hero) ---------------- */
+  var canvas = document.getElementById('starsCanvas');
+  var starCount = 0;
+  if (canvas && !reduced) {
+    var ctx = canvas.getContext('2d');
+    var stars = [];
+    function sizeStars() {
+      var r = canvas.getBoundingClientRect();
+      var dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = r.width * dpr;
+      canvas.height = r.height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      starCount = Math.min(70, Math.floor(r.width / 6));
+      stars = [];
+      for (var i = 0; i < starCount; i++) {
+        stars.push({
+          x: Math.random() * r.width,
+          y: Math.random() * r.height * 0.7,
+          s: Math.random() * 1.6 + 0.4,
+          p: Math.random() * Math.PI * 2,
+          v: Math.random() * 0.8 + 0.4
+        });
+      }
+    }
+    var starsVisible = true;
+    function drawStars(t) {
+      if (!starsVisible) return;
+      var r = canvas.getBoundingClientRect();
+      ctx.clearRect(0, 0, r.width, r.height);
+      for (var i = 0; i < stars.length; i++) {
+        var st = stars[i];
+        var tw = 0.45 + 0.55 * Math.sin(st.p + t * 0.001 * st.v);
+        ctx.globalAlpha = tw * 0.9;
+        ctx.fillStyle = '#f5ead9';
+        ctx.beginPath();
+        ctx.arc(st.x, st.y, st.s, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    sizeStars();
+    window.addEventListener('resize', sizeStars);
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(function (entries) {
+        starsVisible = entries[0].isIntersecting;
+      }).observe(canvas);
+    }
+    window.__drawStars = drawStars;
+  }
+
+  /* ---------------- smooth scroll + scroll scenes ---------------- */
+  var hasGsap = typeof window.gsap !== 'undefined' && typeof window.ScrollTrigger !== 'undefined';
+
+  if (!hasGsap || reduced) {
+    /* static fallback: everything visible */
+    document.body.classList.add('no-motion');
+    var od = document.getElementById('odoDigits');
+    if (od) od.textContent = fmt(128450);
+    return;
+  }
+
+  gsap.registerPlugin(ScrollTrigger);
+
+  var lenis = null;
+  if (typeof window.Lenis !== 'undefined') {
+    lenis = new Lenis({ duration: 1.15, smoothWheel: true });
+    lenis.on('scroll', ScrollTrigger.update);
+    gsap.ticker.add(function (time) {
+      lenis.raf(time * 1000);
+      if (window.__drawStars) window.__drawStars(performance.now());
+    });
+    gsap.ticker.lagSmoothing(0);
+  } else {
+    gsap.ticker.add(function () {
+      if (window.__drawStars) window.__drawStars(performance.now());
+    });
+  }
+
+  /* progress bar */
+  var bar = document.getElementById('progressBar');
+  ScrollTrigger.create({
+    start: 0, end: 'max',
+    onUpdate: function (self) { bar.style.transform = 'scaleX(' + self.progress + ')'; }
+  });
+
+  /* persistent odometer: 0 → 128,450 km across the whole story */
+  var odoDigits = document.getElementById('odoDigits');
+  var odo = { v: 0 };
+  gsap.to(odo, {
+    v: 128450, ease: 'none',
+    scrollTrigger: { start: 0, end: 'max', scrub: 0.6 },
+    onUpdate: function () { odoDigits.textContent = fmt(Math.round(odo.v)); }
+  });
+
+  /* scene helper: pin + scrub timeline + automatic exit fade (unless last) */
+  function sceneTl(id, build, distance, opts) {
+    var tl = gsap.timeline({
+      scrollTrigger: {
+        trigger: id,
+        start: 'top top',
+        end: '+=' + (distance || 100) + '%',
+        pin: true,
+        scrub: 0.8,
+        anticipatePin: 1
+      }
+    });
+    build(tl);
+    if (!opts || opts.exit !== false) {
+      tl.to(id + ' .stage, ' + id + ' .copy', { opacity: 0, y: -60, duration: 0.3, ease: 'power1.in' }, '>-0.05');
+    }
+    return tl;
+  }
+
+  /* 1 · hero: intro plays on load; the pin only handles the exit */
+  gsap.fromTo('#heroCar', { x: -260, opacity: 0 }, { x: 0, opacity: 1, duration: 1.2, ease: 'power2.out', delay: 0.15 });
+  gsap.fromTo('.beam', { opacity: 0, scaleX: 0.2 }, { opacity: 1, scaleX: 1, duration: 0.7, delay: 0.8 });
+  gsap.fromTo('.copy-hero > *', { y: 60, opacity: 0 }, { y: 0, opacity: 1, stagger: 0.14, duration: 0.8, ease: 'power2.out', delay: 0.45 });
+  gsap.fromTo('.scroll-cue', { opacity: 0 }, { opacity: 1, duration: 0.5, delay: 1.5 });
+  gsap.to('.wheel', { rotation: 720, transformOrigin: 'center', duration: 1.6, ease: 'power2.out', delay: 0.15 });
+
+  sceneTl('#s-hero', function (tl) {
+    tl.to('#heroCar', { x: 34, duration: 0.5, ease: 'none' }, 0.55)
+      .to('.copy-hero', { y: -46, opacity: 0.12, duration: 0.45 }, 0.55)
+      .to('.scroll-cue', { opacity: 0, duration: 0.2 }, 0.6)
+      .to({}, { duration: 0.3 });
+    gsap.to('.wheel', {
+      rotation: '+=1080', transformOrigin: 'center',
+      scrollTrigger: { trigger: '#s-hero', start: 'top top', end: '+=110%', scrub: 1 }
+    });
+  }, 110, { exit: false });
+
+  /* 2 · fuel: receipt prints, gauge fills */
+  var liters = { v: 0 }, total = { v: 0 };
+  var rLiters = document.getElementById('rLiters');
+  var rTotal = document.getElementById('rTotal');
+  var gaugeFill = document.getElementById('gaugeFill');
+  var gaugeNeedle = document.getElementById('gaugeNeedle');
+  var needle = { t: 0 };
+  var arcLen = gaugeFill.getTotalLength();
+  gaugeFill.style.strokeDasharray = arcLen;
+  gaugeFill.style.strokeDashoffset = arcLen;
+  gaugeNeedle.setAttribute('x2', '30');
+  gaugeNeedle.setAttribute('y2', '105');
+
+  sceneTl('#s-fuel', function (tl) {
+    tl.fromTo('.receipt-paper', { scaleY: 0, transformOrigin: 'top center' }, { scaleY: 1, duration: 0.9, ease: 'power1.inOut' }, 0)
+      .to(liters, {
+        v: 28.5, duration: 0.7, ease: 'power1.out',
+        onUpdate: function () { rLiters.textContent = fmt(liters.v, 1) + (lang === 'ar' ? ' لتر' : ' L'); }
+      }, 0.3)
+      .to(total, {
+        v: 1361, duration: 0.7, ease: 'power1.out',
+        onUpdate: function () { rTotal.textContent = fmt(Math.round(total.v)) + (lang === 'ar' ? ' ج' : ' EGP'); }
+      }, 0.3)
+      .to(gaugeFill, { strokeDashoffset: arcLen * 0.22, duration: 0.8, ease: 'power2.inOut' }, 0.35)
+      .to(needle, {
+        t: 0.78, duration: 0.8, ease: 'power2.inOut',
+        onUpdate: function () {
+          var a = Math.PI * (1 - needle.t); // pi (E) -> 0 (F)
+          gaugeNeedle.setAttribute('x2', (100 - 70 * Math.cos(a)).toFixed(1));
+          gaugeNeedle.setAttribute('y2', (105 - 70 * Math.sin(a)).toFixed(1));
+        }
+      }, 0.35);
+    scopeCopy('#s-fuel', tl, 0.45);
+    tl.to({}, { duration: 0.4 }); // hold
+  }, 120);
+  /* fix: scope the copy tween to this scene */
+  function scopeCopy(sel, tl, at) {
+    tl.fromTo(sel + ' .kicker, ' + sel + ' .big, ' + sel + ' .sub',
+      { y: 60, opacity: 0 }, { y: 0, opacity: 1, stagger: 0.08, duration: 0.55 }, at);
+  }
+
+  /* 3 · maintenance: stamps land one by one, gears turn */
+  sceneTl('#s-maint', function (tl) {
+    tl.fromTo('#s-maint .stamp',
+      { y: -140, opacity: 0, rotation: -14 },
+      { y: 0, opacity: 1, rotation: 0, stagger: 0.16, duration: 0.5, ease: 'back.out(1.6)' }, 0.05);
+    scopeCopy('#s-maint', tl, 0.55);
+    tl.to({}, { duration: 0.35 });
+    gsap.to('.gear-a', {
+      rotation: 220, scrollTrigger: { trigger: '#s-maint', start: 'top top', end: '+=130%', scrub: 1.2 }
+    });
+    gsap.to('.gear-b', {
+      rotation: -180, scrollTrigger: { trigger: '#s-maint', start: 'top top', end: '+=130%', scrub: 1.2 }
+    });
+  }, 130);
+
+  /* 4 · fault: warning pulses in */
+  sceneTl('#s-fault', function (tl) {
+    tl.fromTo('#warnTriangle', { scale: 0.4, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.5, ease: 'back.out(2)' }, 0.05)
+      .to('#warnTriangle', { scale: 1.12, duration: 0.18, yoyo: true, repeat: 3, ease: 'power1.inOut' }, 0.55);
+    scopeCopy('#s-fault', tl, 0.5);
+    tl.to({}, { duration: 0.35 });
+  }, 110);
+
+  /* 5 · report: bars grow, numbers count */
+  var spend = { v: 0 }, km = { v: 0 }, eco = { v: 0 };
+  var cSpend = document.getElementById('cSpend');
+  var cKm = document.getElementById('cKm');
+  var cEco = document.getElementById('cEco');
+  sceneTl('#s-report', function (tl) {
+    tl.fromTo('#chartBars i', { scaleY: 0 }, { scaleY: 1, stagger: 0.09, duration: 0.5, ease: 'power2.out' }, 0.05)
+      .to(spend, { v: 4820, duration: 0.6, onUpdate: function () { cSpend.textContent = fmt(Math.round(spend.v)); } }, 0.3)
+      .to(km, { v: 1450, duration: 0.6, onUpdate: function () { cKm.textContent = fmt(Math.round(km.v)); } }, 0.35)
+      .to(eco, { v: 12.4, duration: 0.6, onUpdate: function () { cEco.textContent = fmt(eco.v, 1); } }, 0.4);
+    scopeCopy('#s-report', tl, 0.5);
+    tl.to({}, { duration: 0.35 });
+  }, 120);
+
+  /* 6 · passport: doc flips in, stamp slams */
+  sceneTl('#s-passport', function (tl) {
+    tl.fromTo('#passportDoc', { y: 120, opacity: 0, rotate: -8 }, { y: 0, opacity: 1, rotate: 0, duration: 0.6, ease: 'power2.out' }, 0.05)
+      .fromTo('#passportDoc .doc-front', { rotationY: -70 }, { rotationY: 0, duration: 0.55, ease: 'power2.out' }, 0.3)
+      .fromTo('#passportDoc .d-stamp', { scale: 2.4, opacity: 0 }, { scale: 1, opacity: 0.9, duration: 0.28, ease: 'power3.in' }, 0.75);
+    scopeCopy('#s-passport', tl, 0.5);
+    tl.to({}, { duration: 0.35 });
+  }, 120);
+
+  /* 7 · finale: tag swings, CTA rises */
+  sceneTl('#s-final', function (tl) {
+    tl.fromTo('.tag', { rotation: -16, y: -90, opacity: 0 }, { rotation: 0, y: 0, opacity: 1, duration: 0.7, ease: 'elastic.out(1, .6)' }, 0.05)
+      .fromTo('#tagPrice', { scale: 0 }, { scale: 1, duration: 0.4, ease: 'back.out(2.2)' }, 0.5);
+    scopeCopy('#s-final', tl, 0.45);
+    tl.fromTo('.cta', { y: 50, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5, ease: 'power2.out' }, 0.75)
+      .fromTo('.tiny', { opacity: 0 }, { opacity: 1, duration: 0.35 }, 0.9)
+      .to({}, { duration: 0.3 });
+  }, 120, { exit: false });
+
+  /* odometer units relabel on language change already handled by fmt closures */
+})();
