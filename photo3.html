@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>حكاية عربية — DriveLog</title>
+<meta name="description" content="حكاية عربية من أول يوم استلام لحد يوم البيع — صفحة قصصية لتطبيق DriveLog. The story of a car, told by DriveLog.">
+<meta property="og:title" content="حكاية عربية — DriveLog">
+<meta property="og:description" content="من أول يوم استلام… لحد يوم البيع، كل كيلومتر محسوب.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#0e0c0a">
+<link rel="preload" href="fonts/cairo-arabic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/cairo-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" as="image" href="assets/cairo-bridge.jpg" fetchpriority="high">
+<link rel="stylesheet" href="story.css?v=11">
+<link rel="stylesheet" href="photo.css?v=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230e0c0a'/%3E%3Cpath d='M7 20c0-4 4-6 7-7 3-4 8-4 11 0 3 1 5 3 5 6' fill='none' stroke='%23f0a832' stroke-width='2.4' stroke-linecap='round'/%3E%3Ccircle cx='12' cy='21' r='2.6' fill='%23f0a832'/%3E%3Ccircle cx='22' cy='21' r='2.6' fill='%23f0a832'/%3E%3C/svg%3E">
+<style>
+svg { max-width: 100%; }
+.j-car { width: 20px; }
+.loader-mark { width: 46px; }
+.car { width: 100%; }
+.journey { position: fixed; top: 0; bottom: 0; left: 14px; width: 20px; pointer-events: none; }
+</style>
+<style>.hero-photo img { object-position: 30% 55%; } .final-photo img { object-position: 62% 30%; }</style>
+</head>
+<body>
+
+<div class="progress" aria-hidden="true"><span id="progressBar"></span></div>
+
+<div class="loader" id="loader" aria-hidden="true">
+  <div class="loader-inner">
+    <svg width="48" height="48" class="loader-mark" viewBox="0 0 48 48" fill="none"><path d="M8 32c0-6 6-9 10-10 4-6 12-6 16 0 4 1 7 4 7 8" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><circle cx="16" cy="33" r="3.4" fill="currentColor"/><circle cx="32" cy="33" r="3.4" fill="currentColor"/></svg>
+    <div class="loader-num"><b id="loadPct">0</b><span>%</span></div>
+    <p class="loader-line" id="loadLine">بنسخّن الموتور…</p>
+  </div>
+</div>
+
+
+<header class="topbar">
+  <span class="brand">DriveLog<span class="brand-dot">.</span></span>
+  <button id="langToggle" type="button" aria-label="Switch language">English</button>
+</header>
+
+<div class="odo" id="odometer" aria-hidden="true">
+  <span class="odo-label" data-i18n="odo.label">عداد الرحلة</span>
+  <span class="odo-digits" id="odoDigits">0</span>
+  <span class="odo-unit" data-i18n="odo.unit">كم</span>
+</div>
+
+
+<div class="journey" aria-hidden="true">
+  <span class="j-track"></span>
+  <span class="j-fill" id="jFill"></span>
+  <svg width="20" height="34" class="j-car" id="jCar" viewBox="0 0 20 34" fill="none"><rect x="3" y="2" width="14" height="30" rx="6" fill="currentColor"/><rect x="6.5" y="7" width="7" height="6" rx="2" fill="#0e0c0a" opacity=".5"/><rect x="6.5" y="22" width="7" height="4" rx="1.6" fill="#0e0c0a" opacity=".35"/><rect x="1.2" y="6" width="2" height="6" rx="1" fill="currentColor" opacity=".75"/><rect x="16.8" y="6" width="2" height="6" rx="1" fill="currentColor" opacity=".75"/><rect x="1.2" y="22" width="2" height="6" rx="1" fill="currentColor" opacity=".75"/><rect x="16.8" y="22" width="2" height="6" rx="1" fill="currentColor" opacity=".75"/></svg>
+</div>
+
+<main id="story">
+
+  <!-- 1 · HERO -->
+  <section class="scene scene-hero" id="s-hero">
+    <div class="hero-photo" aria-hidden="true"><img src="assets/cairo-bridge.jpg" alt="" fetchpriority="high" decoding="async"></div>
+    <div class="hero-scrim" aria-hidden="true"></div>
+    <div class="copy copy-hero">
+      <p class="over" data-i18n="hero.over">DriveLog بيقدّم</p>
+      <div class="mask"><h1 class="mega" data-i18n="hero.title">حكاية عربية</h1></div>
+      <p class="sub" data-i18n="hero.sub">من أول يوم استلام… لحد يوم البيع، كل كيلومتر محسوب.</p>
+    </div>
+    <div class="scroll-cue" aria-hidden="true">
+      <span data-i18n="hero.cue">انزل تحت</span>
+      <i></i>
+    </div>
+  </section>
+
+  <!-- 2 · FUELING -->
+  <section class="scene scene-fuel" id="s-fuel">
+    <div class="stage">
+      <div class="receipt" aria-hidden="true">
+        <div class="receipt-paper" id="receiptPaper">
+          <p class="r-head" data-i18n="fuel.rhead">إيصال تموين</p>
+          <p class="r-line"><span data-i18n="fuel.rfuel">بنزين ٩٢</span><b id="rLiters">0.0 لتر</b></p>
+          <p class="r-line"><span data-i18n="fuel.rprice">سعر اللتر</span><b data-i18n="fuel.rpriceval">47.75 ج</b></p>
+          <p class="r-line r-total"><span data-i18n="fuel.rtotal">الإجمالي</span><b id="rTotal">0 ج</b></p>
+          <p class="r-line r-fade"><span data-i18n="fuel.rodo">العداد</span><b data-i18n="fuel.rodoval">52,300 كم</b></p>
+          <svg width="100" height="6" class="r-zig" viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0 L5 6 L10 0 L15 6 L20 0 L25 6 L30 0 L35 6 L40 0 L45 6 L50 0 L55 6 L60 0 L65 6 L70 0 L75 6 L80 0 L85 6 L90 0 L95 6 L100 0"/></svg>
+        </div>
+      </div>
+      <div class="gauge" aria-hidden="true">
+        <svg width="200" height="120" viewBox="0 0 200 120">
+          <path class="gauge-arc" d="M20 105 A85 85 0 0 1 180 105"/>
+          <path class="gauge-glow" d="M20 105 A85 85 0 0 1 180 105"/>
+          <path class="gauge-fill" id="gaugeFill" d="M20 105 A85 85 0 0 1 180 105"/>
+          <line class="gauge-needle" id="gaugeNeedle" x1="100" y1="105" x2="100" y2="35"/>
+          <circle class="gauge-pin" cx="100" cy="105" r="6"/>
+          <text class="gauge-e" x="22" y="118">E</text>
+          <text class="gauge-f" x="172" y="118">F</text>
+        </svg>
+      </div>
+    </div>
+    <div class="copy">
+      <p class="kicker" data-i18n="fuel.kicker">التموين</p>
+      <div class="mask"><h2 class="big" data-i18n="fuel.title">كل تعبئة… محسوبة</h2></div>
+      <p class="sub" data-i18n="fuel.sub">اللترات والسعر والمسافة — بتتسجل في ثواني، من غير ورق ولا كلام.</p>
+    </div>
+  </section>
+
+  <!-- 3 · MAINTENANCE -->
+  <section class="scene scene-maint" id="s-maint">
+    <div class="stage">
+      <div class="stamps" aria-hidden="true">
+        <div class="stamp"><i><svg width="24" height="24" viewBox="0 0 24 24"><path d="M12 3c3.2 4.6 6 7.6 6 11a6 6 0 1 1-12 0c0-3.4 2.8-6.4 6-11z"/></svg></i><b data-i18n="maint.s1">زيت موتور</b><span data-i18n="maint.d1">50,000 كم</span></div>
+        <div class="stamp"><i><svg width="24" height="24" viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="2"/><path d="M8.5 6v12M12 6v12M15.5 6v12"/></svg></i><b data-i18n="maint.s2">فلتر هواء</b><span data-i18n="maint.d2">52,000 كم</span></div>
+        <div class="stamp"><i><svg width="24" height="24" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.6"/><circle cx="12" cy="7.2" r=".9"/><circle cx="12" cy="16.8" r=".9"/><circle cx="7.2" cy="12" r=".9"/><circle cx="16.8" cy="12" r=".9"/></svg></i><b data-i18n="maint.s3">تيل فرامل</b><span data-i18n="maint.d3">55,000 كم</span></div>
+        <div class="stamp"><i><svg width="24" height="24" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2"/><circle cx="12" cy="12" r="3.6"/><path d="M12 3.8v2.2M12 18v2.2M3.8 12h2.2M18 12h2.2M6.2 6.2l1.5 1.5M16.3 16.3l1.5 1.5M17.8 6.2l-1.5 1.5M7.7 16.3l-1.5 1.5"/></svg></i><b data-i18n="maint.s4">كاوتش</b><span data-i18n="maint.d4">60,000 كم</span></div>
+      </div>
+      <svg width="100" height="100" class="gear gear-a" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 14l6 10 11-3 1 12 12 2-4 11 9 7-9 7 4 11-12 2-1 12-11-3-6 10-6-10-11 3-1-12-12-2 4-11-9-7 9-7-4-11 12-2 1-12 11 3z"/><circle cx="50" cy="50" r="14"/></svg>
+      <svg width="100" height="100" class="gear gear-b" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 14l6 10 11-3 1 12 12 2-4 11 9 7-9 7 4 11-12 2-1 12-11-3-6 10-6-10-11 3-1-12-12-2 4-11-9-7 9-7-4-11 12-2 1-12 11 3z"/><circle cx="50" cy="50" r="14"/></svg>
+    </div>
+    <div class="copy">
+      <p class="kicker" data-i18n="maint.kicker">الصيانة</p>
+      <div class="mask"><h2 class="big" data-i18n="maint.title">صيانتها في ميعادها</h2></div>
+      <p class="sub" data-i18n="maint.sub">كل جزء ليه موعد، والتطبيق فاكر عنك — قبل ما اللمبة تنوّر.</p>
+    </div>
+  </section>
+
+  <!-- 4 · BREAKDOWNS -->
+  <section class="scene scene-fault" id="s-fault">
+    <div class="rain" aria-hidden="true"></div>
+    <div class="fault-flash" aria-hidden="true"></div>
+    <div class="stage">
+      <div class="warn" id="warnTriangle" aria-hidden="true">
+        <div class="warn-glow"></div>
+        <svg width="120" height="110" viewBox="0 0 120 110">
+          <path class="warn-tri" d="M60 12 L112 96 L8 96 Z"/>
+          <rect class="warn-mark" x="55" y="42" width="10" height="30" rx="5"/>
+          <circle class="warn-mark" cx="60" cy="84" r="6"/>
+        </svg>
+      </div>
+    </div>
+    <div class="copy">
+      <p class="kicker" data-i18n="fault.kicker">الأعطال</p>
+      <div class="mask"><h2 class="big" data-i18n="fault.title">حتى الأعطال… مسجّلة</h2></div>
+      <p class="sub" data-i18n="fault.sub">لمبة موتور، صوت غريب، عطل فجأة — اتسجّل واتحلّ، وتاريخه محفوظ.</p>
+    </div>
+  </section>
+
+  <!-- 5 · MONTHLY REPORT -->
+  <section class="scene scene-report" id="s-report">
+    <div class="stage">
+      <div class="mini-card mc1" aria-hidden="true"><b data-i18n="mc1.val">47.75 ج</b><span data-i18n="mc1.sub">سعر اللتر</span></div>
+      <div class="mini-card mc2" aria-hidden="true"><b>52,300</b><span data-i18n="mc2.sub">كم على العداد</span></div>
+      <div class="chart" aria-hidden="true">
+        <div class="bars" id="chartBars">
+          <div class="bars-axis" aria-hidden="true"></div>
+          <i style="--h:.45"></i><i style="--h:.7"></i><i style="--h:.55"></i><i style="--h:.9"></i><i style="--h:.65"></i><i style="--h:1"></i>
+        </div>
+        <div class="chart-nums">
+          <div class="cnum"><b id="cSpend">0</b><span data-i18n="report.spend">مصاريف الشهر (ج)</span></div>
+          <div class="cnum"><b id="cKm">0</b><span data-i18n="report.km">كيلومتر</span></div>
+          <div class="cnum"><b id="cEco">0</b><span data-i18n="report.eco">كم/لتر</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="copy">
+      <p class="kicker" data-i18n="report.kicker">التقرير الشهري</p>
+      <div class="mask"><h2 class="big" data-i18n="report.title">آخر الشهر… تعرف عربيتك</h2></div>
+      <p class="sub" data-i18n="report.sub">صرفت كام ومشيت قد إيه واستهلاكك عامل إزاي — في نظرة واحدة.</p>
+    </div>
+  </section>
+
+  <!-- 6 · CAR PASSPORT -->
+  <section class="scene scene-passport" id="s-passport">
+    <div class="stage">
+      <div class="doc" id="passportDoc" aria-hidden="true">
+        <div class="doc-page doc-back"></div>
+        <div class="doc-page doc-front">
+          <p class="d-head">DriveLog · <span data-i18n="passport.doctitle">جواز العربية</span></p>
+          <p class="d-line w80"></p>
+          <p class="d-line w60"></p>
+          <p class="d-line w70"></p>
+          <p class="d-line w50"></p>
+          <div class="d-stamp" data-i18n="passport.stamp">موثّق</div>
+          <p class="d-pdf">PDF</p>
+        </div>
+      </div>
+    </div>
+    <div class="copy">
+      <p class="kicker" data-i18n="passport.kicker">جواز العربية</p>
+      <div class="mask"><h2 class="big" data-i18n="passport.title">صفحة واحدة… تحكي كل حاجة</h2></div>
+      <p class="sub" data-i18n="passport.sub">ملخص PDF لتاريخ عربيتك كله — حمّله أو شاركه في ثانية.</p>
+    </div>
+  </section>
+
+  <!-- 7 · RESALE / CTA -->
+  <section class="scene scene-final" id="s-final">
+    <div class="final-photo" aria-hidden="true"><img src="assets/cairo-azhar.jpg" alt="" loading="lazy" decoding="async"></div>
+    <div class="final-scrim" aria-hidden="true"></div>
+    <div class="stage">
+      <div class="tag" aria-hidden="true">
+        <svg width="220" height="140" viewBox="0 0 220 140">
+          <path class="tag-body" d="M20 30 L120 12 L200 62 L120 128 L20 108 Z"/>
+          <circle class="tag-hole" cx="46" cy="46" r="7"/>
+          <path class="tag-string" d="M46 46 C60 20 90 8 120 4"/>
+          <text class="tag-label" id="tagPrice" x="92" y="74" text-anchor="middle" data-i18n="tag.label">سجل صيانة</text>
+        </svg>
+      </div>
+    </div>
+    <div class="copy">
+      <p class="kicker" data-i18n="final.kicker">يوم البيع</p>
+      <div class="mask"><h2 class="big" data-i18n="final.title">عربية ليها حكاية… تتباع بحقّها</h2></div>
+      <p class="sub" data-i18n="final.sub">سجل كامل للصيانة والمصاريف يعني ثقة أعلى — وسعر أحسن.</p>
+      <a class="cta" id="ctaBtn" href="https://abdalahshaban07.github.io/DriveLog/" target="_blank" rel="noopener">
+        <span data-i18n="final.cta">ابدأ حكاية عربيتك</span>
+        <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </a>
+      <p class="tiny" data-i18n="final.note">مجاني · بيشتغل على أي موبايل · بياناتك على جهازك</p>
+    </div>
+  </section>
+
+</main>
+
+<footer class="foot">
+  <span>DriveLog</span>
+  <span class="foot-credit">Hero: <a href="https://commons.wikimedia.org/wiki/File:6_October_Bridge_and_Ramses_Hilton_at_night-Cairo.JPG" target="_blank" rel="noopener">Faris knight</a>, CC BY-SA 3.0 via Wikimedia Commons · Finale: <a href="https://www.pexels.com/photo/night-view-of-historic-al-azhar-mosque-minarets-36692956/" target="_blank" rel="noopener">Muhamad Guruh Budi Hartono</a> / Pexels</span>
+</footer>
+
+<script src="vendor/gsap.min.js"></script>
+<script src="vendor/ScrollTrigger.min.js"></script>
+<script src="vendor/lenis.min.js"></script>
+<script src="photo.js?v=1"></script>
+</body>
+</html>
