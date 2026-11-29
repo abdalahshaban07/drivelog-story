@@ -24,9 +24,13 @@
       'fuel.sub': 'اللترات والسعر والمسافة — بتتسجل في ثواني، من غير ورق ولا كلام.',
       'fuel.rhead': 'إيصال تموين', 'fuel.rfuel': 'بنزين ٩٢', 'fuel.rprice': 'سعر اللتر',
       'fuel.rtotal': 'الإجمالي', 'fuel.rodo': 'العداد',
+      'fuel.rpriceval': '47.75 ج', 'fuel.rodoval': '52,300 كم',
       'maint.kicker': 'الصيانة', 'maint.title': 'صيانتها في ميعادها',
       'maint.sub': 'كل جزء ليه موعد، والتطبيق فاكر عنك — قبل ما اللمبة تنوّر.',
       'maint.s1': 'زيت موتور', 'maint.s2': 'فلتر هواء', 'maint.s3': 'تيل فرامل', 'maint.s4': 'كاوتش',
+      'maint.d1': '50,000 كم', 'maint.d2': '52,000 كم', 'maint.d3': '55,000 كم', 'maint.d4': '60,000 كم',
+      'mc1.val': '47.75 ج', 'mc1.sub': 'سعر اللتر', 'mc2.sub': 'كم على العداد',
+      'meta.desc': 'من أول يوم استلام… لحد يوم البيع، كل كيلومتر محسوب.',
       'fault.kicker': 'الأعطال', 'fault.title': 'حتى الأعطال… مسجّلة',
       'fault.sub': 'لمبة موتور، صوت غريب، عطل فجأة — اتسجّل واتحلّ، وتاريخه محفوظ.',
       'report.kicker': 'التقرير الشهري', 'report.title': 'آخر الشهر… تعرف عربيتك',
@@ -50,9 +54,13 @@
       'fuel.sub': 'Liters, price and distance, logged in seconds. No paper, no guessing.',
       'fuel.rhead': 'FUEL RECEIPT', 'fuel.rfuel': '92 octane', 'fuel.rprice': 'Price / liter',
       'fuel.rtotal': 'Total', 'fuel.rodo': 'Odometer',
+      'fuel.rpriceval': '47.75 EGP', 'fuel.rodoval': '52,300 km',
       'maint.kicker': 'Maintenance', 'maint.title': 'Serviced on time',
       'maint.sub': 'Every part has a due date, and the app remembers for you, before the warning light does.',
       'maint.s1': 'Engine oil', 'maint.s2': 'Air filter', 'maint.s3': 'Brake pads', 'maint.s4': 'Tires',
+      'maint.d1': '50,000 km', 'maint.d2': '52,000 km', 'maint.d3': '55,000 km', 'maint.d4': '60,000 km',
+      'mc1.val': '47.75 EGP', 'mc1.sub': 'Price / liter', 'mc2.sub': 'km on the odometer',
+      'meta.desc': 'From day one to resale day, every kilometer counts.',
       'fault.kicker': 'Breakdowns', 'fault.title': 'Even breakdowns get logged',
       'fault.sub': 'A warning light, a strange noise, a sudden fault. Recorded, fixed, remembered.',
       'report.kicker': 'Monthly report', 'report.title': 'Know your car, every month',
@@ -66,6 +74,11 @@
       'final.cta': 'Start your car\u2019s story',
       'final.note': 'Free · Works on any phone · Your data stays on your device'
     }
+  };
+
+  var LOAD_LINES = {
+    ar: ['بنسخّن الموتور…', 'بنعدّ الكيلومترات…', 'أهو جاهز.'],
+    en: ['Warming up the engine\u2026', 'Counting the kilometers\u2026', 'Ready to roll.']
   };
 
   var lang = 'ar';
@@ -85,6 +98,15 @@
     document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
     document.title = lang === 'ar' ? 'حكاية عربية — DriveLog' : 'A Car\u2019s Story — DriveLog';
     toggle.textContent = lang === 'ar' ? 'English' : 'العربية';
+    var md = document.querySelector('meta[name="description"]');
+    var og = document.querySelector('meta[property="og:description"]');
+    if (md) md.setAttribute('content', dict['meta.desc']);
+    if (og) og.setAttribute('content', dict['meta.desc']);
+    var ogt = document.querySelector('meta[property="og:title"]');
+    if (ogt) ogt.setAttribute('content', document.title);
+    var ll = document.getElementById('loadLine');
+    if (ll) ll.textContent = (LOAD_LINES[lang] || LOAD_LINES.ar)[0];
+    if (window.__renderCounters) window.__renderCounters();
     var nodes = document.querySelectorAll('[data-i18n]');
     for (var i = 0; i < nodes.length; i++) {
       var key = nodes[i].getAttribute('data-i18n');
@@ -99,10 +121,6 @@
 
 
   /* ---------------- loader: odometer boot, lifts as a curtain ---------------- */
-  var LOAD_LINES = {
-    ar: ['بنسخّن الموتور…', 'بنعدّ الكيلومترات…', 'أهو جاهز.'],
-    en: ['Warming up the engine\u2026', 'Counting the kilometers\u2026', 'Ready to roll.']
-  };
   (function bootLoader() {
     var el = document.getElementById('loader');
     if (!el) { window.__loaderDone = true; return; }
@@ -389,6 +407,14 @@
   gaugeFill.style.strokeDashoffset = arcLen;
   gaugeNeedle.setAttribute('x2', '30');
   gaugeNeedle.setAttribute('y2', '105');
+
+  window.__renderCounters = function () {
+    rLiters.textContent = fmt(liters.v, 1) + (lang === 'ar' ? ' لتر' : ' L');
+    rTotal.textContent = fmt(Math.round(total.v)) + (lang === 'ar' ? ' ج' : ' EGP');
+    cSpend.textContent = fmt(Math.round(spend.v));
+    cKm.textContent = fmt(Math.round(km.v));
+    cEco.textContent = fmt(eco.v, 1);
+  };
 
   enterScene('#s-fuel', function (tl) {
     tl.fromTo('.receipt-paper', { scaleY: 0, transformOrigin: 'top center' }, { scaleY: 1, duration: 0.7, ease: 'power1.inOut' }, 0)
