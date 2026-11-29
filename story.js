@@ -40,7 +40,8 @@
       'passport.sub': 'ملخص PDF لتاريخ عربيتك كله — حمّله أو شاركه في ثانية.',
       'passport.doctitle': 'جواز العربية', 'passport.stamp': 'موثّق',
       'final.kicker': 'يوم البيع', 'final.title': 'عربية ليها حكاية… تتباع بحقّها',
-      'final.sub': 'سجل كامل للصيانة والمصاريف يعني ثقة أعلى — وسعر أحسن.',
+      'final.sub': 'سجل موثّق بيساعد المشتري يشوف العربية اتصانت إزاي.',
+      'tag.label': 'سجل صيانة',
       'final.cta': 'ابدأ حكاية عربيتك',
       'final.note': 'مجاني · بيشتغل على أي موبايل · بياناتك على جهازك'
     },
@@ -70,7 +71,8 @@
       'passport.sub': 'A PDF summary of your car\u2019s whole history. Download or share in a second.',
       'passport.doctitle': 'Car Passport', 'passport.stamp': 'VERIFIED',
       'final.kicker': 'Resale day', 'final.title': 'A car with a story sells for its worth',
-      'final.sub': 'A full maintenance and expense record means more trust, and a better price.',
+      'final.sub': 'A documented history helps buyers see how the car was maintained.',
+      'tag.label': 'Service history',
       'final.cta': 'Start your car\u2019s story',
       'final.note': 'Free · Works on any phone · Your data stays on your device'
     }
@@ -500,7 +502,7 @@
       .to('.tag', { rotation: -3.5, duration: 0.28, ease: 'power1.inOut' }, 0.45)
       .to('.tag', { rotation: 1.4, duration: 0.24, ease: 'power1.inOut' }, 0.73)
       .to('.tag', { rotation: 0, duration: 0.2, ease: 'power1.inOut' }, 0.97)
-      .fromTo('#tagPrice', { scale: 0 }, { scale: 1, duration: 0.4, ease: 'back.out(3)' }, 0.5);
+      .fromTo('#tagPrice', { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.45, ease: 'power2.out' }, 0.5);
     copyIn('#s-final', tl, 0.3);
     tl.fromTo('.cta', { y: 50, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5 }, 0.7)
       .fromTo('.tiny', { opacity: 0 }, { opacity: 1, duration: 0.35 }, 0.85);

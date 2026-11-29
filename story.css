@@ -388,14 +388,10 @@ body {
 .tag-body { fill: var(--paper); stroke: rgba(51, 38, 26, .25); stroke-width: 2; }
 .tag-hole { fill: var(--bg); stroke: var(--fuel-deep); stroke-width: 3; }
 .tag-string { fill: none; stroke: var(--fuel); stroke-width: 2.5; stroke-dasharray: 5 6; }
-.tag b {
-  position: absolute; top: 50%; inset-inline-start: 50%;
-  translate: 50% -55%; font-size: clamp(1.5rem, 7vw, 2.4rem); font-weight: 900;
-  color: var(--fuel-deep); transform: rotate(-6deg);
-  font-variant-numeric: tabular-nums;
-  direction: ltr;
+.tag-label {
+  fill: var(--fuel-deep); font-weight: 900; font-size: 19px;
+  font-family: 'Cairo', system-ui, sans-serif;
 }
-[dir="ltr"] .tag b { translate: -50% -55%; }
 .cta {
   display: inline-flex; align-items: center; gap: 12px;
   margin-top: 30px;
