@@ -179,7 +179,9 @@ body {
 }
 
 /* odometer milestone pop */
-.odo { transition: transform .25s var(--ease-out); }
+.odo { transition: transform .25s var(--ease-out), opacity .35s ease; }
+/* finale: the pill bows out so it can never cover the closing note */
+.odo.gone { opacity: 0; pointer-events: none; }
 .odo.pop { transform: scale(1.07); }
 
 /* ---------- hero ---------- */
