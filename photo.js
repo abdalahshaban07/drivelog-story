@@ -43,7 +43,8 @@
       'final.sub': 'سجل موثّق بيساعد المشتري يشوف العربية اتصانت إزاي.',
       'tag.label': 'سجل صيانة',
       'final.cta': 'ابدأ حكاية عربيتك',
-      'final.note': 'مجاني · بيشتغل على أي موبايل · بياناتك على جهازك'
+      'final.note': 'مجاني · بيشتغل على أي موبايل · بياناتك على جهازك',
+      'foot.photo': 'الصورة', 'foot.license': 'رخصة'
     },
     en: {
       'odo.label': 'TRIP ODO', 'odo.unit': 'km',
@@ -74,7 +75,8 @@
       'final.sub': 'A documented history helps buyers see how the car was maintained.',
       'tag.label': 'Service history',
       'final.cta': 'Start your car\u2019s story',
-      'final.note': 'Free · Works on any phone · Your data stays on your device'
+      'final.note': 'Free · Works on any phone · Your data stays on your device',
+      'foot.photo': 'Photo', 'foot.license': 'License'
     }
   };
 
@@ -247,8 +249,36 @@
   /* The odometer finishes its count as the finale opens, then the pill fades
      before the closing note reaches its strip, so the two never overlap. */
   var sFinalEl = document.getElementById('s-final');
-  var noteEl = sFinalEl ? sFinalEl.querySelector('.tiny') : null;
-  var odoRunEnd = 1, noteAbsTop = 0, noteH = 0, pillGone = false;
+  var odoRunEnd = 1, pillGone = false, pillTimer = 0, pillSettle = 0, pillPass = 0;
+  /* every block of copy that could come to rest behind the pill strip */
+  var TEXT_SEL = '.copy .over, .copy .kicker, .copy .big, .copy .sub, .copy .tiny, .copy .cta, .foot-credit';
+
+  function setPill(hide) {
+    if (hide === pillGone) return;
+    pillGone = hide;
+    odoPill.classList.toggle('gone', hide);
+  }
+  /* the pill is fixed over the page bottom: if any copy would sit behind it
+     once the page stops, fade the pill out so no line is ever covered.
+     Rects are read live — the copy entrance tweens still translate it after
+     the scroll ends, so a cached position goes stale. */
+  function evalPill() {
+    if (!odoPill) return;
+    var pr = odoPill.getBoundingClientRect();
+    var nodes = document.querySelectorAll(TEXT_SEL), hide = false;
+    for (var i = 0; i < nodes.length; i++) {
+      var r = nodes[i].getBoundingClientRect();
+      if (r.height < 2 || r.bottom < 0 || r.top > window.innerHeight) continue;
+      if (parseFloat(getComputedStyle(nodes[i]).opacity) < 0.05) continue;
+      if (r.bottom > pr.top - 6 && r.top < pr.bottom + 6) { hide = true; break; }
+    }
+    setPill(hide);
+  }
+  /* re-check for a moment after the page settles, until the copy stops moving */
+  function pillSettleLoop() {
+    evalPill();
+    if (pillPass++ < 5) pillSettle = setTimeout(pillSettleLoop, 240);
+  }
 
   function odoTick(now) {
     odoRaf = 0;
@@ -283,25 +313,24 @@
   }
 
   function onScroll() {
-    /* read the pill's live rect FIRST, while layout is still clean — its height
-       grows when the count widens, so a cached value under-measures the strip */
-    var odoStripTop = odoPill ? odoPill.getBoundingClientRect().top : window.innerHeight - 90;
     var max = document.documentElement.scrollHeight - window.innerHeight;
     var p = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
     bar.style.transform = 'scaleX(' + p + ')';
     if (jFill) jFill.style.transform = 'scaleY(' + p + ')';
     jTarget = p;
     odoTarget = ODO_MAX * Math.min(1, window.scrollY / odoRunEnd);
-    if (odoPill && noteEl) {
-      var noteTop = noteAbsTop - window.scrollY;
-      var hide = (noteTop + noteH > odoStripTop - 8) && (noteTop < window.innerHeight);
-      if (hide !== pillGone) { pillGone = hide; odoPill.classList.toggle('gone', hide); }
+    /* while the page moves the pill rides along; once it settles, any copy
+       that would sit under the strip fades it out (never covers a line) */
+    if (odoPill) {
+      if (pillGone) setPill(false);
+      clearTimeout(pillTimer); clearTimeout(pillSettle);
+      pillPass = 0;
+      pillTimer = setTimeout(pillSettleLoop, 130);
     }
     if (!odoRaf) odoRaf = requestAnimationFrame(odoTick);
   }
   function measureJourney() {
     if (sFinalEl) odoRunEnd = Math.max(1, sFinalEl.offsetTop - window.innerHeight * 0.55);
-    if (noteEl) { var nr = noteEl.getBoundingClientRect(); noteAbsTop = nr.top + window.scrollY; noteH = nr.height; }
     onScroll();
   }
   window.addEventListener('scroll', onScroll, { passive: true });

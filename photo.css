@@ -38,7 +38,19 @@
 .scene-final .sub, .scene-final .big,
 .scene-final .kicker { text-shadow: 0 2px 18px rgba(0, 0, 0, .7); }
 
-/* footer credit */
-.foot { flex-direction: column; gap: 6px; }
-.foot-credit { font-weight: 600; font-size: .74rem; opacity: .75; }
-.foot-credit a { color: var(--fuel); text-decoration: none; }
+/* footer: the CC BY-SA credit for the hero photo, one readable line */
+.foot {
+  display: block; text-align: center;
+  padding: 22px 20px calc(104px + env(safe-area-inset-bottom));
+}
+.foot-credit {
+  margin: 0; color: #a9957a; font-size: .8rem; font-weight: 600;
+  line-height: 1.7; letter-spacing: .01em;
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+}
+.fc-row { white-space: nowrap; }
+.foot-credit a {
+  color: var(--fuel); text-decoration: none;
+  border-bottom: 1px solid rgba(240, 168, 50, .4); padding-bottom: 1px;
+}
+
