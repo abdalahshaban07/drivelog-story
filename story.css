@@ -88,6 +88,24 @@ body {
 }
 #langToggle:hover { background: rgba(240, 168, 50, .14); border-color: var(--fuel); }
 
+/* ---------- top fade: copy dissolves before it reaches the topbar ---------- */
+/* the topbar has no plate of its own, so a line scrolling out used to be sliced
+   in half at the top edge. This band is the page background where the topbar
+   sits and fades to nothing below it: copy now melts out instead of being cut.
+   fixed + no backdrop-filter, so it costs one composited layer and no repaint. */
+.top-fade {
+  position: fixed; top: 0; inset-inline: 0; z-index: 30; pointer-events: none;
+  height: calc(128px + env(safe-area-inset-top));
+  background: linear-gradient(to bottom,
+    var(--bg) 0,
+    var(--bg) calc(76px + env(safe-area-inset-top)),
+    rgba(14, 12, 10, .72) calc(96px + env(safe-area-inset-top)),
+    rgba(14, 12, 10, .3) calc(114px + env(safe-area-inset-top)),
+    rgba(14, 12, 10, 0) 100%);
+}
+body.loading .top-fade { opacity: 0; }
+.top-fade { transition: opacity .4s ease .1s; }
+
 /* ---------- persistent odometer ---------- */
 .odo {
   position: fixed; bottom: calc(16px + env(safe-area-inset-bottom)); inset-inline-start: 50%;
